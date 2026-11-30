@@ -1,4 +1,5 @@
 (() => {
+  const onRocketReach = location.origin === "https://rocketreach.co";
   const host = document.createElement("div");
   const root = host.attachShadow({ mode: "closed" });
   const style = document.createElement("style");
@@ -17,26 +18,47 @@
 
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = "Search Profiles";
+  button.textContent = onRocketReach ? "Grab and Redirect" : "Search Profiles";
   const status = document.createElement("p");
   status.setAttribute("role", "status");
   root.append(style, button, status);
 
+  function matchesPage() {
+    if (onRocketReach) {
+      return location.pathname === "/person" && new URLSearchParams(location.search).has("link");
+    }
+    return /^\/in\/[^/]+/.test(location.pathname);
+  }
+
   function syncButton() {
-    const onProfile = /^\/in\/[^/]+/.test(location.pathname);
-    if (onProfile && !host.isConnected) {
+    const visible = matchesPage();
+    if (visible && !host.isConnected) {
       document.body.append(host);
-    } else if (!onProfile && host.isConnected) {
+    } else if (!visible && host.isConnected) {
       host.remove();
       status.textContent = "";
     }
   }
 
+  function grabAndRedirect() {
+    const id = document.querySelector("[data-profile-card-id]")
+      ?.getAttribute("data-profile-card-id")?.trim();
+    const slug = document.getElementById("profile-name")?.innerText
+      .toLowerCase().replace(/[^a-z0-9\s]/g, "").trim().replace(/\s+/g, "-");
+    if (!id || !slug) throw new Error("Could not find a RocketReach profile card.");
+
+    location.assign("https://rocketreach.co/" + slug + "-email_" + encodeURIComponent(id));
+  }
+
   button.addEventListener("click", async () => {
-    if (!/^\/in\/[^/]+/.test(location.pathname)) return;
+    if (!matchesPage()) return;
     button.disabled = true;
     status.textContent = "";
     try {
+      if (onRocketReach) {
+        grabAndRedirect();
+        return;
+      }
       const response = await chrome.runtime.sendMessage({ action: "rocketSearchLinkedIn", pageUrl: location.href });
       if (!response?.ok) throw new Error(response?.error || "Could not open profile search.");
       status.textContent = response.warning || "";

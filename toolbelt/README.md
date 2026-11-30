@@ -1,9 +1,9 @@
-# Toolbelt 1.1.6
+# Toolbelt 1.1.7
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.1.6 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.6.zip)
+[Download Toolbelt 1.1.7 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.7.zip)
 
 ## Install or update
 
@@ -20,7 +20,7 @@ Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
 
-- Rocket Grabber: search RocketReach and open the first matching SignalHire profile from a LinkedIn profile. If SignalHire has no match or the lookup fails, open its Candidates page. Grab and Redirect opens the profile from a RocketReach result card.
+- Rocket Grabber: search RocketReach and open the first matching SignalHire profile from a LinkedIn profile. If SignalHire has no match or the lookup fails, open its Candidates page. On RocketReach’s /person page with a link query parameter, the floating Grab and Redirect button opens the profile from the result card.
 
 - Search & Photo Tools: search a Facebook profile across all years or open one result tab per selected year. Copy the current media’s post-view URL or open it in a new tab.
 
