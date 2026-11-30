@@ -1115,7 +1115,7 @@
       const body = field.querySelector('.rich-text') || field.querySelector(':scope > div:nth-of-type(2)') || field;
       if (/^no friends\s*\/\s*followers\.?$/.test(norm(body.textContent))) return;
 
-      const suffixes = ['Followers and Followings'];
+      const suffixes = ['Followers and Followings', 'Followers', 'Followings'];
       if (norm(network) === 'facebook') suffixes.push('Friends', 'Following and Followers');
       const networkNames = ['x', 'twitter', 'x (twitter)'].includes(norm(network))
         ? ['X (Twitter)', 'X', 'Twitter'] : [network];
