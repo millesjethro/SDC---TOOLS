@@ -1096,7 +1096,50 @@
   }
 
   // ================= Page: /networks/<id> =================
+  function followersChecks() {
+    const heading = document.querySelector(
+      '#webformSubheader > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(2) > h1'
+    );
+    const name = heading?.textContent.replace(/\s+/g, ' ').trim();
+    if (!name) return;
+
+    byId('followers', 'Followers', field => {
+      const networkHeading = field.closest('[id="webformSection"]')?.querySelector('h2.mb-0, h2')
+        || document.querySelector('[id="webformSection"] h2');
+      const network = networkHeading?.textContent.replace(/\s*\(\s*BA\s*\)\s*$/i, '').replace(/\s+/g, ' ').trim();
+      if (!network) return;
+      const body = field.querySelector('.rich-text') || field.querySelector(':scope > div:nth-of-type(2)') || field;
+      if (/^no friends\s*\/\s*followers\.?$/.test(norm(body.textContent))) return;
+
+      const suffixes = ['Followers and Followings'];
+      if (norm(network) === 'facebook') suffixes.push('Friends', 'Following and Followers');
+      const expected = suffixes.map(suffix => `${name} ${network} ${suffix}.xlsx`);
+      const accepted = new Set(expected.map(norm));
+      const label = 'Followers filename does not match the report';
+      const detail = 'Expected: ' + expected.join(' or ');
+      const links = [...body.querySelectorAll('a[href]')]
+        .filter(link => !link.closest('button,[role="button"],[data-bs-toggle]'));
+      if (!links.length) {
+        if (!accepted.has(norm(body.textContent))) paint(body, SEV.badFileName, label, detail);
+        return;
+      }
+      for (const link of links) {
+        const text = fileLinkName(link);
+        let filename = text;
+        if (!/\.[a-z0-9]{2,8}$/i.test(text)) {
+          try {
+            const path = new URL(link.getAttribute('href'), location.href).pathname;
+            const basename = decodeURIComponent(path.split('/').pop());
+            if (/\.[a-z0-9]{2,8}$/i.test(basename)) filename = basename;
+          } catch { /* Use the displayed label if the URL has no readable filename. */ }
+        }
+        if (!accepted.has(norm(filename))) paint(link, SEV.badFileName, label, detail);
+      }
+    });
+  }
+
   function networksChecks(state, google, summaries, policy) {
+    followersChecks();
     const noPersonal = [...document.querySelectorAll('[id="profile_summary"]')].some(e => /nopersonalmatchfound/.test(letters(textOf(e))));
 
     // #profile_image
