@@ -1110,7 +1110,7 @@
         .replace(/\s+/g, ' ').trim()
         .replace(/\s*\(\s*BA\s*\)$/i, '').trim()
         .replace(/^\d+(?:st|nd|rd|th) /i, '')
-        .replace(/ (?:\d+(?:st|nd|rd|th)|\(\d+(?:(?:st|nd|rd|th))?\))$/i, '');
+        .replace(/ (?:\d+(?:st|nd|rd|th)?|\(\d+(?:st|nd|rd|th)?\))$/i, '');
       if (!network) return;
       const body = field.querySelector('.rich-text') || field.querySelector(':scope > div:nth-of-type(2)') || field;
       if (/^no friends\s*\/\s*followers\.?$/.test(norm(body.textContent))) return;
