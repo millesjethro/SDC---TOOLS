@@ -1115,12 +1115,20 @@
       if (norm(network) === 'facebook') suffixes.push('Friends', 'Following and Followers');
       const expected = suffixes.map(suffix => `${name} ${network} ${suffix}.xlsx`);
       const accepted = new Set(expected.map(norm));
+      const namePrefix = norm(name) + ' ';
+      const matchesFilename = filename => {
+        const normalized = norm(filename);
+        if (accepted.has(normalized)) return true;
+        if (!normalized.startsWith(namePrefix)) return false;
+        const rest = normalized.slice(namePrefix.length).replace(/^\d+(?:st|nd|rd|th) /, '');
+        return accepted.has(namePrefix + rest);
+      };
       const label = 'Followers filename does not match the report';
-      const detail = 'Expected: ' + expected.join(' or ');
+      const detail = 'Expected: ' + expected.join(' or ') + ' · Optional ordinal after the name (e.g. 2nd)';
       const links = [...body.querySelectorAll('a[href]')]
         .filter(link => !link.closest('button,[role="button"],[data-bs-toggle]'));
       if (!links.length) {
-        if (!accepted.has(norm(body.textContent))) paint(body, SEV.badFileName, label, detail);
+        if (!matchesFilename(body.textContent)) paint(body, SEV.badFileName, label, detail);
         return;
       }
       for (const link of links) {
@@ -1133,7 +1141,7 @@
             if (/\.[a-z0-9]{2,8}$/i.test(basename)) filename = basename;
           } catch { /* Use the displayed label if the URL has no readable filename. */ }
         }
-        if (!accepted.has(norm(filename))) paint(link, SEV.badFileName, label, detail);
+        if (!matchesFilename(filename)) paint(link, SEV.badFileName, label, detail);
       }
     });
   }
