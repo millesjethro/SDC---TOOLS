@@ -2,6 +2,7 @@
 Versioning: 1.0.1 → 1.0.5, then 1.1.0 → 1.1.5, then 1.2.0 → 1.2.5 ...
 
 ## 1.7.2
+- Accept X (Twitter), X, and Twitter interchangeably in follower spreadsheet filenames.
 - Ignore trailing account numbers such as “Instagram 2” when checking follower spreadsheet filenames.
 - Follower spreadsheet ordinals are independent of the network heading.
 

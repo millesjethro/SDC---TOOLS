@@ -1117,7 +1117,11 @@
 
       const suffixes = ['Followers and Followings'];
       if (norm(network) === 'facebook') suffixes.push('Friends', 'Following and Followers');
-      const expected = suffixes.map(suffix => `${name} ${network} ${suffix}.xlsx`);
+      const networkNames = ['x', 'twitter', 'x (twitter)'].includes(norm(network))
+        ? ['X (Twitter)', 'X', 'Twitter'] : [network];
+      const expected = networkNames.flatMap(platform =>
+        suffixes.map(suffix => `${name} ${platform} ${suffix}.xlsx`)
+      );
       const accepted = new Set(expected.map(norm));
       const namePrefix = norm(name) + ' ';
       const matchesFilename = filename => {
