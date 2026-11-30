@@ -1106,7 +1106,11 @@
     byId('followers', 'Followers', field => {
       const networkHeading = field.closest('[id="webformSection"]')?.querySelector('h2.mb-0, h2')
         || document.querySelector('[id="webformSection"] h2');
-      const network = networkHeading?.textContent.replace(/\s*\(\s*BA\s*\)\s*$/i, '').replace(/\s+/g, ' ').trim();
+      const network = networkHeading?.textContent
+        .replace(/\s+/g, ' ').trim()
+        .replace(/\s*\(\s*BA\s*\)$/i, '').trim()
+        .replace(/^\d+(?:st|nd|rd|th) /i, '')
+        .replace(/ (?:\d+(?:st|nd|rd|th)|\(\d+(?:(?:st|nd|rd|th))?\))$/i, '');
       if (!network) return;
       const body = field.querySelector('.rich-text') || field.querySelector(':scope > div:nth-of-type(2)') || field;
       if (/^no friends\s*\/\s*followers\.?$/.test(norm(body.textContent))) return;

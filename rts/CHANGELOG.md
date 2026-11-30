@@ -1,6 +1,9 @@
 # RTS changelog
 Versioning: 1.0.1 → 1.0.5, then 1.1.0 → 1.1.5, then 1.2.0 → 1.2.5 ...
 
+## 1.7.2
+- Follower spreadsheet ordinals are independent of the network heading.
+
 ## 1.7.1
 - Accept an optional ordinal between the name and network in follower spreadsheet filenames.
 - Check Networks follower spreadsheet names, with Facebook alternatives and an exception for “No friends/followers”.
