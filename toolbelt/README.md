@@ -1,9 +1,9 @@
-# Toolbelt 1.1.4
+# Toolbelt 1.1.5
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.1.4 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.4.zip)
+[Download Toolbelt 1.1.5 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.5.zip)
 
 ## Install or update
 
@@ -20,11 +20,13 @@ Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
 
+- Rocket Grabber: open RocketReach and SignalHire from a LinkedIn profile, or redirect a RocketReach result card to its profile.
+
 - Search & Photo Tools: search a Facebook profile across all years or open one result tab per selected year. Copy the current media’s post-view URL or open it in a new tab.
 
 - Translate: choose a language, translate a page, translate clicked elements,
   or edit text. Escape stops interactive modes.
-- Delete: remove single or matching elements, or stop.
+- Delete: remove single or matching elements, undo the last deletion, or stop.
   These are temporary page changes; reloading restores the original page.
 - Items: count Pinterest Pins or Facebook photos, Reels, or posts. Post scanning
   has a configurable cap. Sites can change their markup and break these collectors.

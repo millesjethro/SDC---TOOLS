@@ -62,6 +62,7 @@ const editBtn = document.getElementById("editBtn");
 const deleteSingleBtn = document.getElementById("deleteSingleBtn");
 const deleteGroupBtn = document.getElementById("deleteGroupBtn");
 const stopBtn = document.getElementById("stopBtn");
+const undoDeleteBtn = document.getElementById("undoDeleteBtn");
 const translateStatus = document.getElementById("translateStatus");
 
 function setTranslateStatus(msg, kind) {
@@ -94,6 +95,7 @@ function sendToTab(action, extra) {
 
 function renderTranslateState(state) {
   if (!state) return;
+  undoDeleteBtn.disabled = !state.deletedCount;
   translateSingleBtn.classList.toggle("btn-on", state.translateMode === "single");
   editBtn.classList.toggle("btn-on", state.editMode === true);
   deleteSingleBtn.classList.toggle("btn-danger-active", state.deleteMode === "single");
@@ -140,7 +142,16 @@ stopBtn.addEventListener("click", async () => {
   }
 });
 
-sendToTab("getFullState", {}).then(renderTranslateState);
+undoDeleteBtn.addEventListener("click", async () => {
+  renderTranslateState(await sendToTab("undoDelete", {}));
+});
+
+function refreshTranslateState() {
+  return sendToTab("getFullState", {}).then(renderTranslateState);
+}
+
+document.querySelector('[data-pane="translate"]').addEventListener("click", refreshTranslateState);
+refreshTranslateState();
 
 // =================================================================
 // ITEMS  (Item Counter)

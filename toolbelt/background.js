@@ -42,6 +42,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         .catch((err) => sendResponse({ ok: false, error: err.message }));
       return true;
 
+    case "rocketSearchLinkedIn":
+      searchLinkedInProfile(sender, msg.pageUrl)
+        .then(() => sendResponse({ ok: true }))
+        .catch((error) => sendResponse({ ok: false, error: error.message }));
+      return true;
+
     // ---- Meta Scraper (Source tab) ----
     case "backup-source":
     case "save-source-file":
@@ -675,4 +681,21 @@ function showNotification(message, isWarning) {
       if (container.children.length === 0) container.remove();
     }, 300);
   }, isWarning ? 7000 : 3000);
+}
+
+
+async function searchLinkedInProfile(sender, pageUrl) {
+  const tab = sender.tab;
+  const origin = sender.origin ?? (sender.url ? new URL(sender.url).origin : null);
+  const profile = pageUrl ? new URL(pageUrl) : null;
+  if (!tab || !profile || profile.origin !== origin || !/^https?:$/.test(profile.protocol)
+    || !/(^|\.)linkedin\.com$/i.test(profile.hostname) || !/^\/in\/[^/]+/.test(profile.pathname)) {
+    throw new Error("Open a LinkedIn profile first.");
+  }
+
+  const linkedInUrl = profile.origin + profile.pathname;
+  const results = new URL("https://rocketreach.co/person");
+  results.search = new URLSearchParams({ link: linkedInUrl, start: "1", pageSize: "10" });
+  await chrome.tabs.create({ url: "https://www.signalhire.com/candidates", active: false, windowId: tab.windowId });
+  await chrome.tabs.create({ url: results.href, active: true, windowId: tab.windowId });
 }

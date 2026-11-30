@@ -9,8 +9,37 @@
   const searchStatus = document.getElementById("facebookSearchStatus");
   const photoStatus = document.getElementById("facebookPhotoStatus");
   const currentYear = new Date().getFullYear();
-  startYear.placeholder = "2016";
-  endYear.placeholder = String(currentYear);
+  const persist = document.getElementById("facebookPersist");
+  const fields = [keyword, startYear, endYear];
+  for (const select of [startYear, endYear]) {
+    for (let year = currentYear; year >= 2004; year--) {
+      select.add(new Option(String(year), String(year)));
+    }
+  }
+  startYear.value = "2016";
+  endYear.value = String(currentYear);
+
+  function saveSearchData() {
+    chrome.storage.local.set({
+      facebookSearchData: persist.checked
+        ? { keyword: keyword.value, startYear: startYear.value, endYear: endYear.value }
+        : null,
+    });
+  }
+
+  chrome.storage.local.get("facebookSearchData", ({ facebookSearchData }) => {
+    if (!facebookSearchData) return;
+    persist.checked = true;
+    keyword.value = facebookSearchData.keyword ?? "";
+    for (const select of [startYear, endYear]) {
+      const savedYear = facebookSearchData[select === startYear ? "startYear" : "endYear"];
+      if ([...select.options].some((option) => option.value === savedYear)) select.value = savedYear;
+    }
+  });
+  persist.addEventListener("change", saveSearchData);
+  fields.forEach((field) => field.addEventListener("input", () => {
+    if (persist.checked) saveSearchData();
+  }));
 
   const reservedPaths = new Set([
     "events", "friends", "gaming", "groups", "help", "home.php", "login",
@@ -55,12 +84,6 @@
     }));
   }
 
-  function readYear(input, fallback) {
-    if (!input.value.trim()) return fallback;
-    if (!/^\d{4}$/.test(input.value.trim())) throw new Error("Enter a four-digit year.");
-    return Math.max(2004, Math.min(Number(input.value), currentYear));
-  }
-
   async function runSearch(ranged) {
     const tab = await activeTab();
     const url = facebookUrl(tab?.url);
@@ -76,10 +99,10 @@
       return "Search tab opened.";
     }
 
-    const years = [readYear(startYear, 2016), readYear(endYear, currentYear)].sort((a, b) => a - b);
-    const [first, last] = years;
+    const [first, last] = [Number(startYear.value), Number(endYear.value)].sort((a, b) => a - b);
     startYear.value = first;
     endYear.value = last;
+    if (persist.checked) saveSearchData();
     if (last - first > 25) throw new Error("Choose a range of up to 26 years.");
 
     let opened = 0;

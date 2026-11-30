@@ -129,7 +129,9 @@
     margin-top:16px;
     padding-top:16px;
   }
-  .search-years{ margin-top:10px; }
+  .search-years{ margin-top:10px; gap:8px; }
+  .persist-option{ display:flex; align-items:center; gap:6px; margin-top:12px; font-size:12px; }
+  .persist-option input{ accent-color:var(--accent); }
   .post-scan-group{ margin-top:10px; }
   .post-scan{ display:flex; gap:8px; }
   #maxPostsInput{ width:90px; flex:0 0 auto; }
@@ -226,6 +228,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
         <button id="deleteGroupBtn" class="btn btn-ghost">Bulk Delete</button>
         <button id="editBtn" class="btn btn-ghost">Edit</button>
         <button id="stopBtn" class="btn btn-ghost">Stop</button>
+        <button id="undoDeleteBtn" class="btn btn-ghost" disabled>Undo Delete</button>
       </div>
       <div id="translateStatus" class="status" role="status"></div>
     </section>
@@ -278,6 +281,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
         </div>
         <div id="sourceStatus" class="status" role="status"></div>
       </section>
+      <section class="tool-section" aria-labelledby="rocket-heading">
+        <h2 id="rocket-heading">Rocket Grabber</h2>
+        <button id="rocketGrabBtn" class="btn btn-primary">Grab and Redirect</button>
+        <div id="rocketGrabStatus" class="status" role="status"></div>
+      </section>
     </section>
 
     <section class="pane" id="pane-facebook" aria-label="Search &amp; Photo Tools">
@@ -288,17 +296,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
         <div class="btn-grid search-years">
           <div>
             <label class="field-label" for="facebookStartYear">Start year</label>
-            <input type="text" id="facebookStartYear" inputmode="numeric" maxlength="4" />
+            <select id="facebookStartYear"></select>
           </div>
           <div>
             <label class="field-label" for="facebookEndYear">End year</label>
-            <input type="text" id="facebookEndYear" inputmode="numeric" maxlength="4" />
+            <select id="facebookEndYear"></select>
           </div>
         </div>
         <div class="btn-row btn-grid">
           <button id="facebookSearchAll" class="btn btn-primary">All</button>
           <button id="facebookSearchRanged" class="btn btn-ghost">Ranged</button>
         </div>
+        <label class="persist-option"><input id="facebookPersist" type="checkbox" /> Keep search data across tabs</label>
         <div id="facebookSearchStatus" class="status" role="status"></div>
       </section>
 
@@ -352,6 +361,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
 
   <script src="popup.js"></script>
   <script src="facebook-popup.js"></script>
+  <script src="rocket-popup.js"></script>
   <script src="link-popup.js"></script>
 </body>
 </html>
