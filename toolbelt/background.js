@@ -44,7 +44,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case "rocketSearchLinkedIn":
       searchLinkedInProfile(sender, msg.pageUrl)
-        .then(() => sendResponse({ ok: true }))
+        .then((warning) => sendResponse({ ok: true, warning }))
         .catch((error) => sendResponse({ ok: false, error: error.message }));
       return true;
 
@@ -696,6 +696,50 @@ async function searchLinkedInProfile(sender, pageUrl) {
   const linkedInUrl = profile.origin + profile.pathname;
   const results = new URL("https://rocketreach.co/person");
   results.search = new URLSearchParams({ link: linkedInUrl, start: "1", pageSize: "10" });
-  await chrome.tabs.create({ url: "https://www.signalhire.com/candidates", active: false, windowId: tab.windowId });
-  await chrome.tabs.create({ url: results.href, active: true, windowId: tab.windowId });
+  const [warning] = await Promise.all([
+    openSignalHireResult(linkedInUrl, tab.windowId),
+    chrome.tabs.create({ url: results.href, active: true, windowId: tab.windowId }),
+  ]);
+  return warning;
+}
+
+function firstSignalHireId(value) {
+  if (!value || typeof value !== "object") return null;
+
+  for (const [key, candidate] of Object.entries(value)) {
+    if (/^id$/i.test(key) && (typeof candidate === "string" || Number.isSafeInteger(candidate))) {
+      const id = String(candidate).trim();
+      if (/^[a-z0-9_-]+$/i.test(id)) return id;
+    }
+    const nested = firstSignalHireId(candidate);
+    if (nested) return nested;
+  }
+  return null;
+}
+
+async function openSignalHireResult(linkedInUrl, windowId) {
+  const search = new URL("https://www.signalhire.com/_/candidates/search");
+  search.searchParams.set("term", linkedInUrl);
+  let url = "https://www.signalhire.com/candidates";
+  let warning;
+
+  try {
+    const response = await fetch(search.href, {
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error("SignalHire search failed.");
+    const id = firstSignalHireId(await response.json());
+    if (id) {
+      url = "https://www.signalhire.com/search/people/" + encodeURIComponent(id);
+    } else {
+      warning = "No SignalHire profile found. Opened Candidates.";
+    }
+  } catch {
+    warning = "SignalHire lookup unavailable. Opened Candidates.";
+  }
+
+  await chrome.tabs.create({ url, active: false, windowId });
+  return warning;
 }

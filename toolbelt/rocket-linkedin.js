@@ -39,6 +39,7 @@
     try {
       const response = await chrome.runtime.sendMessage({ action: "rocketSearchLinkedIn", pageUrl: location.href });
       if (!response?.ok) throw new Error(response?.error || "Could not open profile search.");
+      status.textContent = response.warning || "";
     } catch (error) {
       status.textContent = error.message || "Could not open profile search.";
     } finally {
