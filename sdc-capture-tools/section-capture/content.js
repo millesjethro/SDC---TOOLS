@@ -807,9 +807,11 @@ async function autoLoadAll(startSelector, endSelector, options) {
 //     order) and hides every other match — used for "which photo to
 //     keep" in a horizontal-scroll multi-photo carousel, where you want
 //     exactly one specific item to remain, not a leading run of them.
-// keepFirst/keepOnly only make sense for listType "removeBefore" (a
-// reflow-safe removal); both are ignored for "removeAfter" entries.
+//   - { selector, persistent: true } → hides matching elements through
+//     cleanup, including elements the page inserts during capture.
+// Object options apply to "removeBefore" entries.
 let hiddenRecords = [];
+let hiddenStyleSheet = null;
 
 function hideElements(entries, listType) {
   if (listType !== "removeBefore" && listType !== "removeAfter") {
@@ -833,6 +835,17 @@ function hideElements(entries, listType) {
       return;
     }
     totalMatches += els.length;
+
+    if (listType === "removeBefore" && isKeepObj && entry.persistent) {
+      if (!hiddenStyleSheet) {
+        hiddenStyleSheet = new CSSStyleSheet();
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, hiddenStyleSheet];
+      }
+      // Visibility and opacity also cover widgets with inline important display rules.
+      hiddenStyleSheet.insertRule(`${resolved} { display: none !important; visibility: hidden !important; opacity: 0 !important; }`);
+      count += els.length;
+      return;
+    }
 
     let toHide = els;
     if (keepOnly && keepOnly > 0) {
@@ -867,6 +880,10 @@ function restoreHiddenElements() {
   });
   hiddenRecords = [];
 
+  if (hiddenStyleSheet) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== hiddenStyleSheet);
+    hiddenStyleSheet = null;
+  }
   if (unstickStyleEl) {
     unstickStyleEl.remove();
     unstickStyleEl = null;

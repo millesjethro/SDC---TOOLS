@@ -16,12 +16,10 @@ registerPlatform({
       // Every "Expand for more" button gets pressed.
       clickBeforeCapture: [{ text: "Expand for more" }],
       skipButtonClick: null,
-      // The second one is the floating cookie-settings button.
-      // Note: "ember1422" is an id the page generates, so it may be different
-      // on another load. If this stops matching, that's why.
       removeBeforeCapture: [
         "div#ember1422:nth-of-type(1) > div",
-        "div#ot-sdk-btn-floating:nth-of-type(3) > div:nth-of-type(1) > button"
+        { selector: ".btdt-profile-launcher div, .gb-action, .ot-floating-button__open, div#ot-sdk-btn-floating:nth-of-type(3) > div:nth-of-type(1) > button",
+          persistent: true }
       ],
       removeAfterCapture: [],
       padding: { top: 0, bottom: 0, left: 0, right: 0 },

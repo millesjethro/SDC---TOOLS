@@ -41,6 +41,7 @@
 //   skipButtonClick      areas where those buttons must NOT be clicked
 //   removeBeforeCapture  elements removed before measuring. An entry can be
 //                        { selector, keepFirst: N } (hide all but the first N)
+//                        or { selector, persistent: true } (hide future matches too)
 //   removeAfterCapture   elements hidden after the first screenshot piece
 //                        (sticky bars that would repeat in every piece)
 //   padding              extra pixels around the area { top, bottom, left, right }
