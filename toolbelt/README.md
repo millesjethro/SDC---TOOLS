@@ -1,9 +1,9 @@
-# Toolbelt 1.2.2
+# Toolbelt 1.2.3
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.2.2 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.2.2.zip)
+[Download Toolbelt 1.2.3 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.2.3.zip)
 
 ## Credits
 
@@ -24,6 +24,8 @@ Standalone Link Shower settings do not transfer automatically between extension 
 Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
+
+- Report Builder: copy a network’s profile URL from its row in the case sidebar. The Copy button appears when the network has a profile link.
 
 - Google: toggle exact Google Maps review dates. In Gmail, the Maps pin below Contacts glows green when Gmail returns a contributor ID and red when Gmail identifies the email without an ID. Click the green pin to open the contact’s Maps reviews. Each new Gmail contact lookup resets the pin to gray for at least one second. The To field does not affect the pin. The last lookup clears after three minutes without a new lookup.
 - Google, Search & Photo Tools, and Links appear in the popup on Google, Facebook, and Social Media Report Builder domains, respectively.
