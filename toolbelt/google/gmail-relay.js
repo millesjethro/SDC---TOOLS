@@ -1,12 +1,12 @@
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.tab?.id == null) return;
 
-  if (message?.type === "gmail-maps-check-name") {
+  if (message?.type === "gmail-maps-read-heading") {
     if (sender.origin !== "https://mail.google.com" || sender.frameId !== 0
       || typeof message.id !== "string" || !/^\d{21}$/.test(message.id)) return;
-    checkMapsProfileName(message.id, sender.tab.windowId)
-      .then((hasName) => sendResponse({ hasName }))
-      .catch(() => sendResponse({ hasName: false }));
+    readMapsHeading(message.id, sender.tab.windowId)
+      .then((heading) => sendResponse({ heading }))
+      .catch(() => sendResponse({ heading: "" }));
     return true;
   }
 
@@ -17,7 +17,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   chrome.tabs.sendMessage(sender.tab.id, message, { frameId: 0 }).catch(() => {});
 });
 
-async function checkMapsProfileName(id, windowId) {
+async function readMapsHeading(id, windowId) {
   const url = "https://www.google.com/maps/contrib/" + id + "/reviews";
   const tab = await chrome.tabs.create({ url, active: false, windowId });
   try {
@@ -30,18 +30,17 @@ async function checkMapsProfileName(id, windowId) {
           args: [id],
           func: (id) => {
             if (location.origin !== "https://www.google.com"
-              || !location.pathname.startsWith("/maps/contrib/" + id + "/")) return false;
+              || !location.pathname.startsWith("/maps/contrib/" + id + "/")) return "";
             const heading = document.querySelector('div[aria-label="Your contributions"] > div:nth-of-type(1) > div');
-            const name = heading?.innerText.split("\n").map((line) => line.trim()).find(Boolean);
-            return !!name && !/^(?:your\s+)?contributions?$/i.test(name);
+            return heading?.innerText?.trim().slice(0, 400) || "";
           },
         });
-        if (injection?.result) return true;
+        if (injection?.result) return injection.result;
       } catch {
         // The page may still be loading or require sign-in.
       }
     }
-    return false;
+    return "";
   } finally {
     await chrome.tabs.remove(tab.id).catch(() => {});
   }
