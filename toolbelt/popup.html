@@ -209,8 +209,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   <nav class="tabs" id="tabs">
     <button class="tab active" data-pane="translate">Translate &amp; Delete</button>
     <button class="tab" data-pane="tools">Tools</button>
-    <button class="tab" data-pane="facebook">Search &amp; Photo Tools</button>
-    <button class="tab" data-pane="links">Links</button>
+    <button class="tab" data-pane="facebook" hidden>Search &amp; Photo Tools</button>
+    <button class="tab" data-pane="google" hidden>Google</button>
+    <button class="tab" data-pane="links" hidden>Links</button>
   </nav>
 
   <main>
@@ -299,7 +300,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
           </div>
         </div>
         <div class="btn-row btn-grid">
-          <button id="facebookSearchAll" class="btn btn-primary">All</button>
+          <button id="facebookSearchAll" class="btn btn-primary">Search</button>
           <button id="facebookSearchRanged" class="btn btn-ghost">Ranged</button>
         </div>
         <label class="persist-option"><input id="facebookPersist" type="checkbox" /> Keep search data across tabs</label>
@@ -310,10 +311,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
         <h2 id="photo-heading">Photo Tools</h2>
         <div class="btn-row btn-grid">
           <button id="facebookCopyPhoto" class="btn btn-primary">Copy URL</button>
-          <button id="facebookOpenPhoto" class="btn btn-ghost">Open New Tab</button>
+          <button id="facebookOpenPhoto" class="btn btn-ghost">Single Post</button>
         </div>
         <div id="facebookPhotoStatus" class="status" role="status"></div>
       </section>
+    </section>
+
+    <section class="pane" id="pane-google">
+      <h2>Google</h2>
+      <button id="mapsReviewToggle" class="btn btn-ghost" type="button" aria-pressed="false" disabled>Maps Review Dates</button>
+      <div id="mapsReviewStatus" class="status" role="status"></div>
     </section>
 
     <section class="pane" id="pane-links">
@@ -357,5 +364,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline:2px so
   <script src="popup.js"></script>
   <script src="facebook-popup.js"></script>
   <script src="link-popup.js"></script>
+  <script src="google/popup.js"></script>
 </body>
 </html>

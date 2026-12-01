@@ -11,10 +11,12 @@ const panes = {
   tools: document.getElementById("pane-tools"),
   facebook: document.getElementById("pane-facebook"),
   links: document.getElementById("pane-links"),
+  google: document.getElementById("pane-google"),
 };
 
 tabButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
+    if (btn.hidden) return;
     tabButtons.forEach((b) => b.classList.remove("active"));
     Object.values(panes).forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
@@ -23,12 +25,33 @@ tabButtons.forEach((btn) => {
   });
 });
 
-chrome.storage.local.get("toolbeltTab", ({ toolbeltTab }) => {
-  const previousTabs = { delete: "translate", items: "tools", width: "tools", source: "tools" };
-  const pane = previousTabs[toolbeltTab] ?? toolbeltTab;
-  const button = Array.from(tabButtons).find((tab) => tab.dataset.pane === pane);
-  if (button) button.click();
-});
+async function restorePopupTab() {
+  const tab = await activeTab();
+  let hostname = "";
+  if (tab?.url) {
+    try {
+      hostname = new URL(tab.url).hostname;
+    } catch {}
+  }
+  const matchesDomain = (domain) => hostname === domain || hostname.endsWith("." + domain);
+  const available = {
+    facebook: matchesDomain("facebook.com"),
+    links: matchesDomain("socialmediareportbuilder.com"),
+    google: /(^|\.)google\.(?:com|(?:co\.|com\.)?[a-z]{2})$/.test(hostname),
+  };
+  for (const button of tabButtons) {
+    button.hidden = available[button.dataset.pane] === false;
+  }
+
+  chrome.storage.local.get("toolbeltTab", ({ toolbeltTab }) => {
+    const previousTabs = { delete: "translate", items: "tools", width: "tools", source: "tools" };
+    const pane = previousTabs[toolbeltTab] ?? toolbeltTab;
+    const button = Array.from(tabButtons).find((tab) => !tab.hidden && tab.dataset.pane === pane);
+    if (button) button.click();
+  });
+}
+
+restorePopupTab().catch(console.error);
 
 async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

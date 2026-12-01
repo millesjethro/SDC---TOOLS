@@ -1,4 +1,4 @@
-importScripts("link-background.js");
+importScripts("link-background.js", "google/gmail-relay.js");
 // =============================================================
 // Toolbelt — merged background service worker
 // Combines: Click to Translate + Item Counter + Meta Scraper

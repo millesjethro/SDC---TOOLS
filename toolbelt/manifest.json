@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Toolbelt \u2014 Translate, Delete, Items, Source, Width & Links",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Translate and edit pages, remove elements, count items, copy source, adjust width, and inspect links with Link Shower.",
   "permissions": [
     "activeTab",
@@ -55,6 +55,35 @@
     {
       "matches": ["*://linkedin.com/*", "*://*.linkedin.com/*", "https://rocketreach.co/*"],
       "js": ["rocket-floating.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.google.com/maps/*", "https://www.google.com/maps"],
+      "js": ["google/maps-capture.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.google.com/maps/*", "https://www.google.com/maps"],
+      "js": ["google/maps-parser.js", "google/maps-content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://mail.google.com/*", "https://contacts.google.com/*"],
+      "js": ["google/gmail-observe.js"],
+      "all_frames": true,
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://mail.google.com/*", "https://contacts.google.com/*"],
+      "js": ["google/gmail-bridge.js"],
+      "all_frames": true,
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["google/gmail-contrib.js"],
       "run_at": "document_idle"
     }
   ],

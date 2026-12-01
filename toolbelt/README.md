@@ -1,9 +1,9 @@
-# Toolbelt 1.1.7
+# Toolbelt 1.1.8
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.1.7 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.7.zip)
+[Download Toolbelt 1.1.8 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.8.zip)
 
 ## Install or update
 
@@ -19,6 +19,9 @@ Standalone Link Shower settings do not transfer automatically between extension 
 Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
+
+- Google: toggle exact Google Maps review dates. In Gmail, Search Contrib opens the Maps reviews associated with the most recently detected contact hovercard.
+- Google, Search & Photo Tools, and Links appear in the popup on Google, Facebook, and Social Media Report Builder domains, respectively.
 
 - Rocket Grabber: search RocketReach and open the first matching SignalHire profile from a LinkedIn profile. If SignalHire has no match or the lookup fails, open its Candidates page. On RocketReach’s /person page with a link query parameter, the floating Grab and Redirect button opens the profile from the result card.
 
