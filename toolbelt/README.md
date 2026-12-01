@@ -1,9 +1,14 @@
-# Toolbelt 1.1.9
+# Toolbelt 1.1.10
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.1.9 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.9.zip)
+[Download Toolbelt 1.1.10 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.10.zip)
+
+## Credits
+
+- Toolbelt extension — Milles Jethro D Del Rosario
+- Google Review Timestamp — Darel Tamayo Miranda
 
 ## Install or update
 
