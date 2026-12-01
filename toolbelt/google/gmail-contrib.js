@@ -1,5 +1,9 @@
 (() => {
   const lifetime = 120_000;
+  const minimumGrayTime = 1000;
+  let latestStartedAt = 0;
+  let pendingLookup = null;
+  let resultTimer;
   let card = null;
   let expiration;
   let scheduled = false;
@@ -66,6 +70,8 @@
     }
 
     card = null;
+    pendingLookup = null;
+    clearTimeout(resultTimer);
     clearTimeout(expiration);
     return false;
   }
@@ -77,7 +83,8 @@
     button.dataset.state = state;
     button.disabled = !state || state === "red";
     button.title = state === "red" ? "No Maps contributor ID found for " + card.email
-      : state ? "Maps contributor ID found for " + card.email : "Hover over a Gmail contact first";
+      : state ? "Maps contributor ID found for " + card.email
+        : pendingLookup ? "Looking up Maps contributor ID…" : "Hover over a Gmail contact first";
   }
 
   function schedule() {
@@ -96,20 +103,37 @@
   });
 
   chrome.runtime.onMessage.addListener((message) => {
-    if (message?.type !== "gmail-maps-go-hovercard") return;
+    if (message?.type === "gmail-maps-go-start") {
+      if (message.startedAt < latestStartedAt) return;
+      latestStartedAt = message.startedAt;
+      if (!syncToField()) {
+        schedule();
+        return;
+      }
+      clearTimeout(resultTimer);
+      clearTimeout(expiration);
+      card = null;
+      pendingLookup = { requestId: message.requestId, showAfter: performance.now() + minimumGrayTime };
+      schedule();
+      return;
+    }
+
+    if (message?.type !== "gmail-maps-go-hovercard" || !pendingLookup
+      || message.requestId !== pendingLookup.requestId) return;
     if (!syncToField()) {
       schedule();
       return;
     }
-    const id = typeof message.id === "string" && /^\d{21}$/.test(message.id) ? message.id : null;
-    if (!id && message.id !== null) return;
-    if (!ready() || card.email !== message.email || card.id !== id) {
-      card = { id, email: message.email, state: id ? "green" : "red" };
-    }
-    card.expires = Date.now() + lifetime;
-    clearTimeout(expiration);
-    expiration = setTimeout(schedule, lifetime);
-    schedule();
+    const lookup = pendingLookup;
+    const { id, email } = message;
+    clearTimeout(resultTimer);
+    resultTimer = setTimeout(() => {
+      if (pendingLookup !== lookup || !syncToField()) return;
+      pendingLookup = null;
+      card = { id, email, state: id ? "green" : "red", expires: Date.now() + lifetime };
+      expiration = setTimeout(schedule, lifetime);
+      schedule();
+    }, Math.max(0, lookup.showAfter - performance.now()));
   });
   document.addEventListener("input", (event) => {
     if (event.target.id === ":tt" || event.target.closest('[id=":tt"]')) schedule();
