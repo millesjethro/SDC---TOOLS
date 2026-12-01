@@ -1,9 +1,9 @@
-# Toolbelt 1.1.12
+# Toolbelt 1.1.13
 
 Six tools in one Chrome/Chromium Manifest V3 extension: Translate, Delete,
 Items, Source, Width, and Link Shower.
 
-[Download Toolbelt 1.1.12 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.12.zip)
+[Download Toolbelt 1.1.13 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.1.13.zip)
 
 ## Credits
 
@@ -25,7 +25,7 @@ Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
 
-- Google: toggle exact Google Maps review dates. In Gmail, the Maps pin below Contacts glows green when Gmail returns a contributor ID and red when Gmail identifies the email without an ID. Hover over the green pin to preview the Maps contribution heading, or click to open the contact’s Maps reviews.
+- Google: toggle exact Google Maps review dates. In Gmail, the Maps pin below Contacts glows green when Gmail returns a contributor ID and red when Gmail identifies the email without an ID. Hover over the green pin to preview the Maps contribution heading, or click to open the contact’s Maps reviews. Clearing the Gmail To field resets the pin.
 - Google, Search & Photo Tools, and Links appear in the popup on Google, Facebook, and Social Media Report Builder domains, respectively.
 
 - Rocket Grabber: search RocketReach and open the first matching SignalHire profile from a LinkedIn profile. If SignalHire has no match or the lookup fails, open its Candidates page. On RocketReach’s /person page with a link query parameter, the floating Grab and Redirect button opens the profile from the result card.
