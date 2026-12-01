@@ -26,8 +26,8 @@
               recipients.add(email.toLowerCase())
             }
           }
-          if (recipients.size === 1 && /^\d{21}$/.test(id) && id === fields[3]) {
-            window.postMessage({ type: 'gmail-maps-go-hovercard', email: [...recipients][0], id }, location.origin)
+          if (recipients.size === 1) {
+            window.postMessage({ type: 'gmail-maps-go-hovercard', email: [...recipients][0], id: typeof id === 'string' && /^\d{21}$/.test(id) && id === fields[3] ? id : null }, location.origin)
           }
         }
       } catch {
