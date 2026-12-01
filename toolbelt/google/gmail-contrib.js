@@ -3,27 +3,55 @@
   let card = null;
   let expiration;
   let scheduled = false;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = "Search Contrib";
-  button.style.cssText = "margin-inline-start:8px;border:0;border-radius:16px;"
-    + "padding:6px 12px;background:#ffd93d;color:#1b1d21;font:600 13px Arial,sans-serif;"
-    + "white-space:nowrap;";
+  const host = document.createElement("div");
+  host.style.cssText = "display:grid;place-items:center;flex:none;min-height:56px;";
+  const root = host.attachShadow({ mode: "closed" });
+  root.innerHTML = '<style>'
+    + 'button{display:grid;place-items:center;width:40px;height:40px;'
+    + 'box-sizing:border-box;padding:0;border:0;border-radius:50%;'
+    + 'background:#fff0a3;color:#745800;cursor:pointer}'
+    + 'button:hover:not(:disabled){background:#ffd93d}'
+    + 'button:focus-visible{outline:2px solid #745800;outline-offset:2px}'
+    + 'button:disabled{background:transparent;color:#68727d;cursor:default}'
+    + '</style><button type="button" aria-label="Search Contrib" disabled>'
+    + '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">'
+    + '<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg></button>';
+  const button = root.querySelector("button");
+
+  const panelSelector = ".brC-bsf-aT5-aOt";
+  const contactsSelector = '[aria-label="Contacts" i], [data-tooltip="Contacts" i], [title="Contacts" i]';
+
+  function placeButton() {
+    const panels = [...document.querySelectorAll(panelSelector)];
+    for (const panel of panels) {
+      const contacts = panel.matches(contactsSelector) ? panel : panel.querySelector(contactsSelector);
+      if (!contacts) continue;
+
+      let slot = contacts;
+      while (slot !== panel && slot.parentElement !== panel) slot = slot.parentElement;
+      if (slot.nextElementSibling !== host) slot.after(host);
+      return;
+    }
+
+    if (panels.length === 1) {
+      const [panel] = panels;
+      if (panel.matches('button, [role="button"], [role="tab"]')) {
+        if (panel.nextElementSibling !== host) panel.after(host);
+      } else if (panel.lastElementChild !== host) {
+        panel.append(host);
+      }
+    } else {
+      host.remove();
+    }
+  }
 
   function ready() {
     return card && card.expires > Date.now();
   }
 
   function refresh() {
-    const target = document.querySelector("#\\:ml > td:nth-of-type(1)");
-    if (!target) {
-      button.remove();
-      return;
-    }
-    if (target.lastChild !== button) target.append(button);
+    placeButton();
     button.disabled = !ready();
-    button.style.opacity = ready() ? "1" : ".55";
-    button.style.cursor = ready() ? "pointer" : "default";
     button.title = ready() ? "Open Maps contributions for " + card.email : "Hover over a Gmail contact first";
   }
 
@@ -49,6 +77,7 @@
     expiration = setTimeout(schedule, lifetime);
     schedule();
   });
-  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true,
+    attributeFilter: ["class", "aria-label", "data-tooltip", "title"] });
   schedule();
 })();
