@@ -1,5 +1,5 @@
 (() => {
-  const lifetime = 120_000;
+  const lifetime = 180_000;
   const minimumGrayTime = 1000;
   let latestStartedAt = 0;
   let pendingLookup = null;
@@ -7,7 +7,6 @@
   let card = null;
   let expiration;
   let scheduled = false;
-  let hadToField = false;
   const host = document.createElement("div");
   host.style.cssText = "display:grid;place-items:center;flex:none;min-height:56px;";
   const root = host.attachShadow({ mode: "closed" });
@@ -56,28 +55,7 @@
     return card && card.expires > Date.now();
   }
 
-  function syncToField() {
-    const field = document.getElementById(":tt");
-    const closed = hadToField && !field;
-    hadToField = !!field;
-
-    if (!closed && !field) return true;
-    if (field) {
-      const scope = field.closest(".aH9, tr") || field.parentElement || field;
-      const value = field.value ?? field.textContent;
-      const hasRecipient = scope.querySelector("[email], [data-hovercard-id], [data-email], [data-recipient-email]");
-      if (value?.trim() || hasRecipient) return true;
-    }
-
-    card = null;
-    pendingLookup = null;
-    clearTimeout(resultTimer);
-    clearTimeout(expiration);
-    return false;
-  }
-
   function refresh() {
-    syncToField();
     placeButton();
     const state = ready() ? card.state : "";
     button.dataset.state = state;
@@ -98,7 +76,7 @@
 
   button.addEventListener("click", (event) => {
     event.stopPropagation();
-    if (!syncToField() || !ready() || !card.id) return;
+    if (!ready() || !card.id) return;
     window.open("https://www.google.com/maps/contrib/" + card.id + "/reviews", "_blank", "noopener,noreferrer");
   });
 
@@ -106,42 +84,39 @@
     if (message?.type === "gmail-maps-go-start") {
       if (message.startedAt < latestStartedAt) return;
       latestStartedAt = message.startedAt;
-      if (!syncToField()) {
-        schedule();
-        return;
-      }
       clearTimeout(resultTimer);
       clearTimeout(expiration);
       card = null;
-      pendingLookup = { requestId: message.requestId, showAfter: performance.now() + minimumGrayTime };
+      pendingLookup = {
+        requestId: message.requestId,
+        showAfter: performance.now() + minimumGrayTime,
+        expires: Date.now() + lifetime,
+      };
+      expiration = setTimeout(() => {
+        clearTimeout(resultTimer);
+        pendingLookup = null;
+        card = null;
+        schedule();
+      }, lifetime);
       schedule();
       return;
     }
 
     if (message?.type !== "gmail-maps-go-hovercard" || !pendingLookup
       || message.requestId !== pendingLookup.requestId) return;
-    if (!syncToField()) {
-      schedule();
-      return;
-    }
     const lookup = pendingLookup;
     const { id, email } = message;
     clearTimeout(resultTimer);
     resultTimer = setTimeout(() => {
-      if (pendingLookup !== lookup || !syncToField()) return;
+      if (pendingLookup !== lookup || Date.now() >= lookup.expires) return;
       pendingLookup = null;
-      card = { id, email, state: id ? "green" : "red", expires: Date.now() + lifetime };
-      expiration = setTimeout(schedule, lifetime);
+      card = { id, email, state: id ? "green" : "red", expires: lookup.expires };
       schedule();
     }, Math.max(0, lookup.showAfter - performance.now()));
   });
-  document.addEventListener("input", (event) => {
-    if (event.target.id === ":tt" || event.target.closest('[id=":tt"]')) schedule();
-  }, true);
   new MutationObserver(schedule).observe(document.body, {
-    childList: true, subtree: true, attributes: true, characterData: true,
-    attributeFilter: ["class", "aria-label", "data-tooltip", "title", "email",
-      "data-hovercard-id", "data-email", "data-recipient-email", "value"],
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ["class", "aria-label", "data-tooltip", "title"],
   });
   schedule();
 })();
