@@ -24,30 +24,30 @@
     + '<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 10a3 3 0 1 1 0-6 3 3 0 0 1 0 6Z"/></svg></button>';
   const button = root.querySelector("button");
 
+  const exactPanelSelector = "body > div:nth-of-type(7) > div:nth-of-type(3) > div"
+    + " > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(2) > div > div > div";
   const panelSelector = ".brC-bsf-aT5-aOt";
   const contactsSelector = '[aria-label="Contacts" i], [data-tooltip="Contacts" i], [title="Contacts" i]';
 
   function placeButton() {
-    const panels = [...document.querySelectorAll(panelSelector)];
-    for (const panel of panels) {
-      const contacts = panel.matches(contactsSelector) ? panel : panel.querySelector(contactsSelector);
-      if (!contacts) continue;
-
-      let slot = contacts;
-      while (slot !== panel && slot.parentElement !== panel) slot = slot.parentElement;
-      if (slot.nextElementSibling !== host) slot.after(host);
-      return;
+    let panel = document.querySelector(exactPanelSelector);
+    if (!panel) {
+      const panels = [...document.querySelectorAll(panelSelector)];
+      panel = panels.find((candidate) => candidate.querySelector(contactsSelector));
+      if (!panel) {
+        const contact = panels.find((candidate) => candidate.matches(contactsSelector));
+        panel = contact?.parentElement;
+      }
+      if (!panel && panels.length === 1) {
+        const [candidate] = panels;
+        panel = candidate.matches('button, [role="button"], [role="tab"]') ? candidate.parentElement : candidate;
+      }
     }
 
-    if (panels.length === 1) {
-      const [panel] = panels;
-      if (panel.matches('button, [role="button"], [role="tab"]')) {
-        if (panel.nextElementSibling !== host) panel.after(host);
-      } else if (panel.lastElementChild !== host) {
-        panel.append(host);
-      }
-    } else {
+    if (!panel) {
       host.remove();
+    } else if (panel.lastElementChild !== host) {
+      panel.append(host);
     }
   }
 

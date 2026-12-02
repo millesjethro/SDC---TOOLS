@@ -25,9 +25,9 @@ Open Toolbelt's Links tab to choose your preferences.
 
 ## Tools
 
-- Report Builder: copy a network’s profile URL from its row in the case sidebar. The circular Copy icon appears beside the checkmark when the network has a profile link.
+- Report Builder: copy a network’s profile URL from its row in the case sidebar. The circular Copy icon appears below the network row when the network has a profile link.
 
-- Google: toggle exact Google Maps review dates. In Gmail, the Maps pin below Contacts glows green when Gmail returns a contributor ID and red when Gmail identifies the email without an ID. Click the green pin to open the contact’s Maps reviews. Each new Gmail contact lookup resets the pin to gray for at least one second. The To field does not affect the pin. The last lookup clears after three minutes without a new lookup.
+- Google: toggle exact Google Maps review dates. In Gmail, the Maps pin at the bottom of the side panel glows green when Gmail returns a contributor ID and red when Gmail identifies the email without an ID. Click the green pin to open the contact’s Maps reviews. Each new Gmail contact lookup resets the pin to gray for at least one second. The To field does not affect the pin. The last lookup clears after three minutes without a new lookup.
 - Google, Search & Photo Tools, and Links appear in the popup on Google, Facebook, and Social Media Report Builder domains, respectively.
 
 - Rocket Grabber: search RocketReach and open the first matching SignalHire profile from a LinkedIn profile. If SignalHire has no match or the lookup fails, open its Candidates page. On RocketReach’s /person page with a link query parameter, the floating Grab and Redirect button opens the profile from the result card.
