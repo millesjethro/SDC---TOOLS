@@ -8,12 +8,14 @@
   let expiration;
   let scheduled = false;
   const host = document.createElement("div");
-  host.style.cssText = "display:grid;place-items:center;flex:none;min-height:56px;";
+  host.style.cssText = "display:grid;place-items:center;flex:none;width:40px;min-height:56px;"
+    + "margin-inline:auto;pointer-events:none;";
   const root = host.attachShadow({ mode: "closed" });
   root.innerHTML = '<style>'
     + 'button{display:grid;place-items:center;width:40px;height:40px;'
     + 'box-sizing:border-box;padding:0;border:0;border-radius:50%;'
     + 'background:transparent;color:#68727d;cursor:pointer}'
+    + 'button:not(:disabled){pointer-events:auto}'
     + 'button:focus-visible{outline:2px solid #166534;outline-offset:2px}'
     + 'button:disabled{background:transparent;color:#68727d;cursor:default}'
     + 'button[data-state="green"]{background:#dcfce7;color:#166534;box-shadow:0 0 9px #34a853}'
@@ -28,6 +30,15 @@
     + " > div:nth-of-type(2) > div:nth-of-type(3) > div > div:nth-of-type(2) > div > div > div";
   const panelSelector = ".brC-bsf-aT5-aOt";
   const contactsSelector = '[aria-label="Contacts" i], [data-tooltip="Contacts" i], [title="Contacts" i]';
+
+  function removeLegacyGoButtons() {
+    const buttons = document.querySelectorAll(
+      'button[title="Open Maps contributions"], button[title="Wait for the hovercard of a single recipient"]'
+    );
+    for (const legacy of buttons) {
+      if (legacy.style.position === "fixed" && legacy.textContent.trim() === "Go") legacy.remove();
+    }
+  }
 
   function placeButton() {
     let panel = document.querySelector(exactPanelSelector);
@@ -56,6 +67,7 @@
   }
 
   function refresh() {
+    removeLegacyGoButtons();
     placeButton();
     const state = ready() ? card.state : "";
     button.dataset.state = state;

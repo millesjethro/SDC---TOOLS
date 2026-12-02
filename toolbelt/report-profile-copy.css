@@ -32,9 +32,9 @@
   width: 18px;
   height: 18px;
   box-sizing: border-box;
-  border: 1px solid #e1e6ec;
+  border: 1px solid #badcf2;
   border-radius: 50%;
-  background: #fff;
+  background: #e8f5ff;
 }
 
 .toolbelt-profile-copy svg {
@@ -43,8 +43,18 @@
 }
 
 .toolbelt-profile-copy:hover::before {
-  border-color: #c5cfdb;
-  background: #f8fafc;
+  border-color: #a7cce5;
+  background: #d8eeff;
+}
+
+.toolbelt-profile-copy[data-duplicate]::before {
+  border-color: #efc4c0;
+  background: #fee9e8;
+}
+
+.toolbelt-profile-copy[data-duplicate]:hover::before {
+  border-color: #e4a9a4;
+  background: #fbdad7;
 }
 
 .toolbelt-profile-copy:focus-visible {

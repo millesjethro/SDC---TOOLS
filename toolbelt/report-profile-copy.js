@@ -129,6 +129,7 @@
       caseId = currentCase;
     }
     const shown = new Set();
+    const urlCounts = new Map();
     const currentNetwork = networkRoute.exec(location.pathname);
     const currentPath = currentNetwork && location.pathname.replace(/\/$/, "");
     const hasLiveProfile = currentPath && document.querySelector(profileSection);
@@ -148,14 +149,26 @@
         if (cached?.url) {
           showControl(anchor, check, cached.url);
           shown.add(anchor);
+          urlCounts.set(cached.url, (urlCounts.get(cached.url) ?? 0) + 1);
         } else if (!cached && inFlight < 4) {
           void readNetwork(path);
         }
       }
     }
 
-    for (const anchor of controls.keys()) {
-      if (!shown.has(anchor)) removeControl(anchor);
+    for (const [anchor, control] of controls) {
+      if (!shown.has(anchor)) {
+        removeControl(anchor);
+        continue;
+      }
+
+      const duplicate = urlCounts.get(control.url) > 1;
+      control.button.toggleAttribute("data-duplicate", duplicate);
+      if (duplicate) {
+        control.button.setAttribute("aria-description", "This profile URL also appears in another row.");
+      } else {
+        control.button.removeAttribute("aria-description");
+      }
     }
   }
 
