@@ -10,6 +10,7 @@
   const controls = new Map();
   let caseId;
   let inFlight = 0;
+  let nextPosition = 0;
   let scheduled = false;
 
   function profileUrl(root, pageUrl) {
@@ -44,8 +45,21 @@
     }
   }
 
+  const resizeObserver = new ResizeObserver(schedule);
+
+  function detachCheck(control) {
+    if (!control.check) return;
+    control.check.classList.remove("toolbelt-profile-copy-anchor");
+    control.check.style.removeProperty("--toolbelt-profile-position");
+    resizeObserver.unobserve(control.check);
+    resizeObserver.unobserve(control.status);
+  }
+
   function removeControl(anchor) {
-    controls.get(anchor).action.remove();
+    const control = controls.get(anchor);
+    detachCheck(control);
+    resizeObserver.unobserve(anchor);
+    control.button.remove();
     controls.delete(anchor);
   }
 
@@ -55,20 +69,20 @@
     button.title = label;
   }
 
-  function showControl(anchor, url) {
+  function showControl(anchor, check, url) {
     let control = controls.get(anchor);
     if (!control) {
-      const action = document.createElement("div");
-      action.className = "toolbelt-profile-copy-action";
+      const position = "--toolbelt-profile-copy-" + ++nextPosition;
       const button = document.createElement("button");
       button.type = "button";
       button.className = "toolbelt-profile-copy";
       button.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">'
         + '<path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       setCopyFeedback(button, "idle", "Copy profile URL");
-      action.append(button);
-      control = { action, url, feedback: 0 };
+      button.style.setProperty("position-anchor", position);
+      control = { position, button, url, feedback: 0 };
       controls.set(anchor, control);
+      resizeObserver.observe(anchor);
 
       button.addEventListener("click", async (event) => {
         event.stopPropagation();
@@ -89,8 +103,22 @@
       });
     }
     control.url = url;
-    const row = anchor.parentElement;
-    if (row.lastElementChild !== control.action) row.append(control.action);
+    if (control.check !== check) {
+      detachCheck(control);
+      control.check = check;
+      control.status = check.parentElement;
+      check.classList.add("toolbelt-profile-copy-anchor");
+      check.style.setProperty("--toolbelt-profile-position", control.position);
+      resizeObserver.observe(check);
+      resizeObserver.observe(control.status);
+    }
+    if (anchor.nextElementSibling !== control.button) anchor.after(control.button);
+
+    const nextStatus = check.nextElementSibling;
+    const rightEdge = (nextStatus || anchor).getBoundingClientRect();
+    const rightLimit = nextStatus ? rightEdge.left : rightEdge.right;
+    const space = rightLimit - check.getBoundingClientRect().right;
+    control.button.dataset.side = space >= control.button.offsetWidth ? "right" : "left";
   }
 
   function refresh() {
@@ -113,10 +141,12 @@
         if (!/^category\d+$/.test(anchor.parentElement.parentElement.parentElement.id)) continue;
         const network = anchor.origin === location.origin && networkRoute.exec(anchor.pathname);
         if (!network || network[1] !== currentCase) continue;
+        const check = anchor.querySelector(":scope > div > div:nth-of-type(2) > div:nth-of-type(1)");
+        if (!check) continue;
         const path = anchor.pathname.replace(/\/$/, "");
         const cached = results.get(path);
         if (cached?.url) {
-          showControl(anchor, cached.url);
+          showControl(anchor, check, cached.url);
           shown.add(anchor);
         } else if (!cached && inFlight < 4) {
           void readNetwork(path);

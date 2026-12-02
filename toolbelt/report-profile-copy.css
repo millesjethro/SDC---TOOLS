@@ -1,16 +1,13 @@
-li:has(> .toolbelt-profile-copy-action) {
-  flex-wrap: wrap;
-}
-
-.toolbelt-profile-copy-action {
-  flex: 0 0 100%;
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
+.toolbelt-profile-copy-anchor {
+  anchor-name: var(--toolbelt-profile-position);
 }
 
 .toolbelt-profile-copy {
-  position: relative;
+  position: absolute;
+  left: anchor(right);
+  top: anchor(center);
+  translate: 0 -50%;
+  z-index: 1;
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -22,6 +19,11 @@ li:has(> .toolbelt-profile-copy-action) {
   background: transparent;
   color: #46566a;
   cursor: pointer;
+}
+
+.toolbelt-profile-copy[data-side="left"] {
+  left: auto;
+  right: anchor(left);
 }
 
 .toolbelt-profile-copy::before {
