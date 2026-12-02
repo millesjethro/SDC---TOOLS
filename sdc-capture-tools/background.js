@@ -18,7 +18,8 @@ async function captureXProfileRegion(tabId, region, mode, currentOffset) {
   const landing = mode === "landing";
   const followerList = isXFollowerListUrl(url);
   const startingAtTop = mode === "first" || landing || currentOffset === 0;
-  const start = followerList ? Math.round(currentOffset) :
+  // The exact Home timeline start can be pinned while resuming lower on the page.
+  const start = followerList || (!startingAtTop && region.exactStart) ? Math.round(currentOffset) :
     startingAtTop ? region.firstStart ?? region.start : Math.max(region.start, currentOffset);
   const limit = start + M;
   const results = [];
