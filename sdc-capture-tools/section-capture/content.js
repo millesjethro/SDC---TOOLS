@@ -809,7 +809,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
 //     exactly one specific item to remain, not a leading run of them.
 //   - { selector, persistent: true } → hides matching elements through
 //     cleanup, including elements the page inserts during capture.
-// Object options apply to "removeBefore" entries.
+// keepFirst/keepOnly apply to "removeBefore" entries.
 let hiddenRecords = [];
 let hiddenStyleSheet = null;
 
@@ -836,13 +836,14 @@ function hideElements(entries, listType) {
     }
     totalMatches += els.length;
 
-    if (listType === "removeBefore" && isKeepObj && entry.persistent) {
+    if (isKeepObj && entry.persistent) {
       if (!hiddenStyleSheet) {
         hiddenStyleSheet = new CSSStyleSheet();
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, hiddenStyleSheet];
       }
-      // Visibility and opacity also cover widgets with inline important display rules.
-      hiddenStyleSheet.insertRule(`${resolved} { display: none !important; visibility: hidden !important; opacity: 0 !important; }`);
+      // Keep layout space for removeAfter so stitched offsets stay aligned.
+      const display = listType === "removeBefore" ? "display: none !important; " : "";
+      hiddenStyleSheet.insertRule(`${resolved} { ${display}visibility: hidden !important; opacity: 0 !important; }`);
       count += els.length;
       return;
     }

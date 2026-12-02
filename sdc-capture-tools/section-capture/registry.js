@@ -43,7 +43,8 @@
 //                        { selector, keepFirst: N } (hide all but the first N)
 //                        or { selector, persistent: true } (hide future matches too)
 //   removeAfterCapture   elements hidden after the first screenshot piece
-//                        (sticky bars that would repeat in every piece)
+//                        (sticky bars that would repeat in every piece).
+//                        Supports { selector, persistent: true } as above.
 //   padding              extra pixels around the area { top, bottom, left, right }
 //   itemsInclude         selector of one repeated item (post, video, card) so
 //                        cuts never land in the middle of one

@@ -106,13 +106,13 @@ registerPlatform({
         "#guide-links-secondary",
         "#copyright"
       ],
-      // Hide the desktop and compact sidebars after the first shot.
-      // The guide content can wrap the renderer, so match both directly.
+      // Keep the navigation and channel header in the first shot only.
       removeAfterCapture: [
         "#masthead-container",
         "#guide-inner-content",
         "ytd-guide-renderer",
-        "ytd-mini-guide-renderer"
+        "ytd-mini-guide-renderer",
+        { selector: "#page-header-banner, #page-header, #tabs-inner-container", persistent: true }
       ],
       padding: { top: 0, bottom: 0, left: 0, right: 0 },
       itemsInclude: "ytd-rich-item-renderer",
