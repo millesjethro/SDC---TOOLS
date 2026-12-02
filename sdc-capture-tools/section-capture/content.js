@@ -248,7 +248,8 @@ function findRegion(startSelector, endSelector, padding, itemsSelector, growPage
     if (containerHasStart) {
       contentTop = Math.max(0, contentTop - pad.top);
     } else {
-      staticPrefixHeight = Math.max(0, staticPrefixHeight - pad.top);
+      staticPrefixScreenTop = Math.max(0, staticPrefixScreenTop - pad.top);
+      staticPrefixHeight = Math.max(0, containerRect.top - staticPrefixScreenTop);
     }
     screenLeft = screenLeft - pad.left;
     screenRight = screenRight + pad.right;
@@ -1032,6 +1033,20 @@ function getElementRect(selector) {
   return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
 }
 
+function hasVisibleImage(selector) {
+  const root = findElement(selector);
+  if (!root) return false;
+  return [root, ...root.querySelectorAll("*")].some(el => {
+    if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+    const { width, height } = el.getBoundingClientRect();
+    if (width <= 0 || height <= 0) return false;
+    if (el instanceof HTMLImageElement && (el.currentSrc || el.getAttribute("src") || el.getAttribute("srcset"))) {
+      return true;
+    }
+    return /(?:url|image-set)\(/.test(getComputedStyle(el).backgroundImage);
+  });
+}
+
 // First element matching a selector (or a list of fallback selectors).
 function findElement(selector) {
   const resolved = resolveSelector(selector);
@@ -1105,6 +1120,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.action === "getElementRect") {
     sendResponse(getElementRect(msg.selector));
+    return true;
+  }
+
+  if (msg.action === "hasVisibleImage") {
+    sendResponse({ hasImage: hasVisibleImage(msg.selector) });
     return true;
   }
 
