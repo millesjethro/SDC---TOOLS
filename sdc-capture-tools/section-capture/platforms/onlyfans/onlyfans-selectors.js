@@ -16,6 +16,9 @@ registerPlatform({
       label: "Profile",
       startSelector: ONLYFANS_COVER_START,
       endSelector: [ONLYFANS_FEED, ONLYFANS_NO_COVER_START, ONLYFANS_COVER_START],
+      removeAfterCapture: [
+        { selector: ONLYFANS_PROFILE + " > div:nth-of-type(1)", persistent: true }
+      ],
       padding: { top: 0, bottom: 0, left: 0, right: 0 },
       itemsInclude: ONLYFANS_POSTS
     }

@@ -14,6 +14,7 @@ registerCapture("onlyfans", {
       ctx.captureTarget = ctx.target;
     }
 
+    await Engine.hideStickyForContinue(ctx);
     let region = await Engine.measure(ctx);
     region = await Engine.loadAll(ctx, region, { followRegionEnd: true, maxScrolls: 120, waitMs: 750 });
     const slice = await Engine.chooseSlice(ctx, region);
