@@ -545,6 +545,8 @@ async function clickButtons(entries, skipButtonClick) {
 //     just enough for one slice.
 //   - neither given: stops once scroll height stops growing for two
 //     checks in a row (i.e. truly reached the end) — used by "Unli".
+// options.followRegionEnd advances through the selected feed and measures
+// its own end, allowing more time for delayed append operations.
 // All three also stop after maxScrolls iterations regardless (safety
 // cap for feeds that are effectively infinite).
 //
@@ -575,6 +577,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
   // budget needs to be a lot bigger whenever clickBeforeEachScroll is
   // active. Still fully overridable per-target via options.maxScrolls.
   const maxScrolls = (options && options.maxScrolls) || (clickBeforeEachScroll ? 150 : 30);
+  const followRegionEnd = options?.followRegionEnd === true;
 
   const originalScrollTop = container ? container.scrollTop : window.scrollY;
   let totalClicked = 0;
@@ -624,6 +627,21 @@ async function autoLoadAll(startSelector, endSelector, options) {
     return Math.max(0, measureHeight() - getViewportSize());
   }
 
+  function measureProgressHeight() {
+    if (!followRegionEnd) return measureHeight();
+    const end = getStartEndEls(startSelector, endSelector).endEl || found.endEl;
+    if (end === container) return container.scrollHeight;
+    const viewportTop = container ? container.getBoundingClientRect().top : 0;
+    return Math.ceil(end.getBoundingClientRect().bottom - viewportTop + getScrollPos());
+  }
+
+  function getScrollLimit(height) {
+    const maxScroll = getMaxScrollPos();
+    if (!followRegionEnd) return maxScroll;
+    // Scroll slightly beyond the loaded edge so its loader can enter the viewport.
+    return Math.min(maxScroll, Math.max(1, height - getViewportSize() + 48));
+  }
+
   function jumpToBottom() {
     // Fastest way to trigger a site's own "load more" — fine when all
     // we want is more HEIGHT/ITEMS, but it can leap straight over
@@ -644,7 +662,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
     // whenever we're also clicking buttons as we go, since a button on
     // a post that never actually entered the viewport may not be
     // rendered/wired up yet to click.
-    const nextPos = Math.min(getScrollPos() + getViewportSize(), getMaxScrollPos());
+    const nextPos = Math.min(getScrollPos() + getViewportSize(), getScrollLimit(measureProgressHeight()));
     if (container) {
       container.scrollTop = nextPos;
     } else {
@@ -652,7 +670,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
     }
   }
 
-  function targetSatisfied() {
+  function targetSatisfied(height) {
     if (targetItemCount !== null && itemsSelector) {
       const resolvedItemsSelector = resolveSelector(itemsSelector);
       let currentItemCount = 0;
@@ -665,20 +683,15 @@ async function autoLoadAll(startSelector, endSelector, options) {
       }
       if (currentItemCount >= targetItemCount) return true;
     }
-    if (targetHeight !== null && measureHeight() >= targetHeight) return true;
+    if (targetHeight !== null && height >= targetHeight) return true;
     return false;
   }
 
-  // Only switch to the slower, gap-free one-viewport-at-a-time mode
-  // when there's actually something to click along the way. Plain
-  // lazy-loading (no clickBeforeEachScroll) has no reason to visit
-  // every intermediate pixel, so it keeps jumping straight to the
-  // bottom — that's still the fastest way to grow the feed, and it's
-  // why "Unlimited" (which has no buttons to click) never showed this
-  // skipping problem in the first place.
-  const stepIncrementally = !!clickBeforeEachScroll;
+  // Step through feeds that load as their posts come into view or need buttons clicked.
+  const stepIncrementally = !!clickBeforeEachScroll || followRegionEnd;
+  const stableBottomChecks = followRegionEnd ? 6 : 2;
 
-  if (targetSatisfied()) {
+  if (targetSatisfied(measureProgressHeight())) {
     // Height/items are fine, but there may still be buttons sitting
     // unclicked (and cascades from clicking them) — height being
     // satisfied only means "don't scroll for more," not "nothing left
@@ -689,7 +702,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
       totalClicked += clicked;
       if (clicked === 0) break;
     }
-    lastHeight = measureHeight();
+    lastHeight = measureProgressHeight();
     reachedTarget = true;
   } else {
     for (let i = 0; i < maxScrolls; i++) {
@@ -703,9 +716,9 @@ async function autoLoadAll(startSelector, endSelector, options) {
 
       totalClicked += await clickUntilExhausted();
 
-      const currentHeight = measureHeight();
+      const currentHeight = measureProgressHeight();
 
-      if (targetSatisfied()) {
+      if (targetSatisfied(currentHeight)) {
         // Same reasoning as above — resolve any remaining cascade
         // before declaring done, rather than stopping mid-cascade.
         let guard = 0;
@@ -714,7 +727,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
           totalClicked += clicked;
           if (clicked === 0) break;
         }
-        lastHeight = measureHeight();
+        lastHeight = measureProgressHeight();
         reachedTarget = true;
         break; // enough loaded — no need to keep going
       }
@@ -723,12 +736,12 @@ async function autoLoadAll(startSelector, endSelector, options) {
       // once we've also actually reached the current bottom — otherwise
       // we're just mid-page between two lazy-load triggers and need to
       // keep stepping forward, not give up early.
-      const atBottom = stepIncrementally ? getScrollPos() >= getMaxScrollPos() - 1 : true;
+      const atBottom = !stepIncrementally || getScrollPos() >= getScrollLimit(currentHeight) - 1;
 
       if (currentHeight === lastHeight) {
         if (atBottom) {
           stableCount++;
-          if (stableCount >= 2) break; // genuinely nothing more is loading
+          if (stableCount >= stableBottomChecks) break;
         }
       } else {
         stableCount = 0;

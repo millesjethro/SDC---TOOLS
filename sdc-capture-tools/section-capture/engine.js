@@ -692,6 +692,9 @@ async function chooseSlice(ctx, region) {
   } else if (ctx.mode === "continue") {
     sliceStart = Math.min(ctx.continueFrom, totalHeight);
     if (sliceStart >= totalHeight) {
+      if (ctx.keepFeedProgress) {
+        return { nothingLeft: true, message: "No more posts loaded beyond the saved position." };
+      }
       await storageRemove(ctx.progressKey);
       return { nothingLeft: true, message: "Already at the end — nothing left to continue." };
     }
@@ -718,13 +721,20 @@ async function screenshot(ctx, slice) {
 async function finish(ctx, slice, result) {
   let note = "";
   if (ctx.mode === "15k" || ctx.mode === "continue") {
-    if (slice.sliceEnd >= slice.totalHeight) {
-      await storageRemove(ctx.progressKey);
-      note = " · reached the end";
-    } else {
-      await storageSet(ctx.progressKey, { lastOffset: slice.sliceEnd, totalHeight: slice.totalHeight });
-      note = ` · ${Math.round(slice.sliceEnd).toLocaleString()}/${Math.round(slice.totalHeight).toLocaleString()}px — Continue for more`;
+    let offset = slice.sliceEnd;
+    if (ctx.keepFeedProgress) {
+      const prefix = slice.isContainer && slice.sliceStart === 0 ? slice.region.staticPrefixHeight || 0 : 0;
+      offset = Math.min(offset, slice.sliceStart + Math.max(0, result.heightPx - prefix));
     }
+    const reachedEnd = offset >= slice.totalHeight;
+    if (reachedEnd && !ctx.keepFeedProgress) {
+      await storageRemove(ctx.progressKey);
+    } else if (offset > slice.sliceStart) {
+      await storageSet(ctx.progressKey, { lastOffset: offset, totalHeight: slice.totalHeight });
+    }
+    note = reachedEnd
+      ? ctx.keepFeedProgress ? " · reached the end of loaded posts" : " · reached the end"
+      : ` · ${Math.round(offset).toLocaleString()}/${Math.round(slice.totalHeight).toLocaleString()}px — Continue for more`;
   } else if (ctx.mode === "landing") {
     note = ` · first ${Math.min(ctx.landingCount, slice.itemCount)} item(s)`;
   } else if (ctx.mode === "firstview") {
