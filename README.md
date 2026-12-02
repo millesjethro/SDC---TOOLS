@@ -2,7 +2,7 @@
 
 [SDC Capture Tools](./sdc-capture-tools/) is a Chrome extension with platform-specific screenshot capture and Bulk Mode.
 
-[Toolbelt](./toolbelt/) is a Chrome extension for translation, page editing, item counts, width, source, link previews, and Facebook search and photo tools. [Download Toolbelt 1.2.3 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.2.3.zip)
+[Toolbelt](./toolbelt/) is a Chrome extension for translation, page editing, item counts, width, source, link previews, and Facebook search and photo tools. [Download Toolbelt 1.2.4 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/Toolbelt-1.2.4.zip)
 
 [Toolbelt credits](./toolbelt/README.md#credits)
 

@@ -1,6 +1,11 @@
 (() => {
   const profileSection = "#profile_link > div:nth-of-type(2)";
   const networkRoute = /^\/webform\/([^/]+)\/networks\/([^/]+)\/?$/;
+  const feedbackIcons = {
+    idle: "M6 5V3h7v8h-2 M3 6h7v7H3z",
+    copied: "m3.5 8 3 3 6-6",
+    retry: "M8 4v5 M8 12h.01",
+  };
   const results = new Map();
   const controls = new Map();
   let caseId;
@@ -42,9 +47,16 @@
 
   function removeControl(anchor) {
     const control = controls.get(anchor);
+    control.row?.classList.remove("toolbelt-profile-copy-row");
     control.button.remove();
     control.slot.remove();
     controls.delete(anchor);
+  }
+
+  function setCopyFeedback(button, state, label) {
+    button.querySelector("path").setAttribute("d", feedbackIcons[state]);
+    button.setAttribute("aria-label", label);
+    button.title = label;
   }
 
   function showControl(anchor, second, url) {
@@ -59,8 +71,9 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "toolbelt-profile-copy";
-      button.textContent = "Copy";
-      button.setAttribute("aria-label", "Copy profile URL");
+      button.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">'
+        + '<path fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      setCopyFeedback(button, "idle", "Copy profile URL");
       button.style.setProperty("position-anchor", position);
       control = { slot, button, url, feedback: 0 };
       controls.set(anchor, control);
@@ -68,25 +81,29 @@
       button.addEventListener("click", async (event) => {
         event.stopPropagation();
         const feedback = ++control.feedback;
-        let label;
+        let copied = false;
         try {
           await navigator.clipboard.writeText(control.url);
-          label = "Copied";
+          copied = true;
         } catch {
-          label = "Retry";
+          // Show the retry state if clipboard access fails.
         }
         if (feedback !== control.feedback) return;
-        button.textContent = label;
-        button.setAttribute("aria-label", label === "Copied" ? "Profile URL copied" : "Copy failed. Try again.");
+        setCopyFeedback(button, copied ? "copied" : "retry", copied ? "Profile URL copied" : "Copy failed. Try again.");
         setTimeout(() => {
           if (feedback !== control.feedback) return;
-          button.textContent = "Copy";
-          button.setAttribute("aria-label", "Copy profile URL");
+          setCopyFeedback(button, "idle", "Copy profile URL");
         }, 1400);
       });
     }
     control.url = url;
-    if (second.previousElementSibling !== control.slot) second.before(control.slot);
+    const row = second.parentElement;
+    if (control.row !== row) {
+      control.row?.classList.remove("toolbelt-profile-copy-row");
+      row.classList.add("toolbelt-profile-copy-row");
+      control.row = row;
+    }
+    if (row.lastElementChild !== control.slot) row.append(control.slot);
     if (anchor.nextElementSibling !== control.button) anchor.after(control.button);
   }
 

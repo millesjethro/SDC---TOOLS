@@ -1,10 +1,12 @@
+a > .toolbelt-profile-copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 24px;
+  align-items: center;
+}
+
 .toolbelt-profile-copy-slot {
-  display: inline-block;
-  flex: none;
-  align-self: center;
-  width: 61px;
-  height: 26px;
-  vertical-align: middle;
+  width: 24px;
+  height: 24px;
 }
 
 .toolbelt-profile-copy {
@@ -12,23 +14,41 @@
   left: anchor(left);
   top: anchor(top);
   z-index: 1;
+  display: grid;
+  place-items: center;
   box-sizing: border-box;
-  width: 61px;
-  height: 26px;
-  padding: 0 5px;
-  border: 1px solid #dfc153;
-  border-radius: 6px;
-  background: #fff1b4;
-  color: #382e09;
-  font: 600 12px system-ui, sans-serif;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #46566a;
   cursor: pointer;
 }
 
-.toolbelt-profile-copy:hover {
-  background: #ffd93d;
+.toolbelt-profile-copy::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid #e1e6ec;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.toolbelt-profile-copy svg {
+  position: relative;
+  pointer-events: none;
+}
+
+.toolbelt-profile-copy:hover::before {
+  border-color: #c5cfdb;
+  background: #f8fafc;
 }
 
 .toolbelt-profile-copy:focus-visible {
-  outline: 2px solid #745800;
-  outline-offset: 2px;
+  outline: 2px solid #536981;
+  outline-offset: 1px;
 }
