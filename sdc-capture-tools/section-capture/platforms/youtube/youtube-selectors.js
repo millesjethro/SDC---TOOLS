@@ -104,7 +104,11 @@ registerPlatform({
         { selector: "ytd-guide-section-renderer.style-scope.ytd-guide-renderer", keepFirst: 2 },
         "#guide-links-primary",
         "#guide-links-secondary",
-        "#copyright"
+        "#copyright",
+        {
+          selector: "ytd-video-preview, ytd-moving-thumbnail-renderer, #inline-preview-player, yt-inline-player-controls, tp-yt-paper-tooltip, yt-tooltip-renderer, [role='tooltip']",
+          persistent: true
+        }
       ],
       // Keep the navigation and channel header in the first shot only.
       removeAfterCapture: [
@@ -113,10 +117,16 @@ registerPlatform({
         "ytd-guide-renderer",
         "ytd-mini-guide-renderer",
         {
-          selector: "#page-header-banner, #page-header, #tabs-inner-container, #tabs-container, tp-yt-app-header > #contentContainer",
+          // The app header itself can still paint a shadow after its children are hidden.
+          selector: [
+            "#page-header-banner, #page-header, #tabs-inner-container, #tabs-container",
+            "tp-yt-app-header > #contentContainer",
+            "tp-yt-app-header:has(#page-header-banner, #page-header, #tabs-container, #tabs-inner-container):not(:has(ytd-rich-grid-renderer, ytd-section-list-renderer, ytd-browse))"
+          ].join(", "),
           persistent: true
         }
       ],
+      overlayContentSelector: "ytd-browse[role='main'], ytd-rich-grid-renderer, ytd-section-list-renderer",
       padding: { top: 0, bottom: 0, left: 0, right: 0 },
       itemsInclude: "ytd-rich-item-renderer",
       landingPageItems: null,

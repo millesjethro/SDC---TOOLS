@@ -45,6 +45,9 @@
 //   removeAfterCapture   elements hidden after the first screenshot piece
 //                        (sticky bars that would repeat in every piece).
 //                        Supports { selector, persistent: true } as above.
+//   overlayContentSelector  protects the selected content and its ancestors
+//                           while hiding fixed and pinned sticky overlays in
+//                           later frames and throughout Continue captures.
 //   padding              extra pixels around the area { top, bottom, left, right }
 //   itemsInclude         selector of one repeated item (post, video, card) so
 //                        cuts never land in the middle of one

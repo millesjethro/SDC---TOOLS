@@ -212,6 +212,18 @@ async function safeCapture(windowId) {
   }
 }
 
+async function captureFrame(ctx, firstFrame) {
+  const { overlayContentSelector } = ctx.captureTarget;
+  if (overlayContentSelector && (!firstFrame || ctx.mode === "continue")) {
+    const result = await sendMessageToTab(ctx.tab.id, {
+      action: "hideScrollingOverlays",
+      contentSelector: overlayContentSelector
+    });
+    if (result?.error) throw new Error(result.error);
+  }
+  return safeCapture(ctx.tab.windowId);
+}
+
 // ---------- Taking the screenshots and stitching them together ----------
 
 // Each screenshot piece starts a few pixels BEFORE where the previous one
@@ -270,7 +282,7 @@ async function captureWindowMode(ctx, region) {
     }
 
     await wait(550); // stay under captureVisibleTab's rate limit
-    const dataUrl = await safeCapture(tab.windowId);
+    const dataUrl = await captureFrame(ctx, chunks.length === 0);
     chunks.push({ scrollY: actualScrollY, dataUrl });
     maxCoveredBottom = Math.max(maxCoveredBottom, coveredBottom);
     setStatus(`Captured chunk ${chunks.length} of ${totalChunks}...`, "working", { done: chunks.length, total: totalChunks });
@@ -388,7 +400,7 @@ async function captureContainerMode(ctx, region, sliceStart) {
     }
 
     await wait(550);
-    const dataUrl = await safeCapture(tab.windowId);
+    const dataUrl = await captureFrame(ctx, chunks.length === 0);
     chunks.push({ scrollTop: result.scrollTop, containerRect: result.containerRect, dataUrl });
     maxCoveredBottom = Math.max(maxCoveredBottom, coveredBottom);
     setStatus(`Captured chunk ${chunks.length} of ${totalChunks}...`, "working", { done: chunks.length, total: totalChunks });

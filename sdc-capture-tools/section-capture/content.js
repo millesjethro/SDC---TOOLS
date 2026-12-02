@@ -812,6 +812,7 @@ async function autoLoadAll(startSelector, endSelector, options) {
 // keepFirst/keepOnly apply to "removeBefore" entries.
 let hiddenRecords = [];
 let hiddenStyleSheet = null;
+const hiddenScrollingOverlays = new Set();
 
 function hideElements(entries, listType) {
   if (listType !== "removeBefore" && listType !== "removeAfter") {
@@ -870,6 +871,39 @@ function hideElements(entries, listType) {
   return { count, totalMatches };
 }
 
+function hideScrollingOverlays(contentSelector) {
+  const content = Array.from(document.querySelectorAll(contentSelector));
+  if (!content.length) return { count: 0 };
+  const overlays = [];
+  const { innerHeight, innerWidth } = window;
+  for (const el of document.body.querySelectorAll("*")) {
+    const style = window.getComputedStyle(el);
+    if (style.position !== "fixed" && style.position !== "sticky") continue;
+    if (style.visibility !== "visible" || style.opacity === "0" || style.display === "none") continue;
+    if (content.some(root => el.contains(root))) continue;
+    const { top, bottom, left, right } = el.getBoundingClientRect();
+    if (right <= 0 || left >= innerWidth || bottom < 0 || top >= innerHeight) continue;
+    if (style.position === "sticky") {
+      const topInset = Number.parseFloat(style.top);
+      const bottomInset = Number.parseFloat(style.bottom);
+      const pinned = Math.abs(top - topInset) <= 1 || Math.abs(innerHeight - bottom - bottomInset) <= 1;
+      if (!pinned) continue;
+    }
+    overlays.push(el);
+  }
+
+  for (const el of overlays) {
+    for (const [prop, value] of [["visibility", "hidden"], ["opacity", "0"]]) {
+      if (!hiddenScrollingOverlays.has(el)) {
+        hiddenRecords.push({ el, prop, prev: el.style.getPropertyValue(prop), prevPriority: el.style.getPropertyPriority(prop) });
+      }
+      el.style.setProperty(prop, value, "important");
+    }
+    hiddenScrollingOverlays.add(el);
+  }
+  return { count: overlays.length };
+}
+
 function restoreHiddenElements() {
   // Newest first, so an element changed twice ends up as it was originally.
   hiddenRecords.slice().reverse().forEach(({ el, prop, prev, prevPriority }) => {
@@ -880,6 +914,7 @@ function restoreHiddenElements() {
     }
   });
   hiddenRecords = [];
+  hiddenScrollingOverlays.clear();
 
   if (hiddenStyleSheet) {
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== hiddenStyleSheet);
@@ -1046,6 +1081,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       } else {
         waitForRepaint().then(() => sendResponse(result));
       }
+    } catch (e) {
+      sendResponse({ error: e.message });
+    }
+    return true;
+  }
+
+  if (msg.action === "hideScrollingOverlays") {
+    try {
+      const result = hideScrollingOverlays(msg.contentSelector);
+      if (result.count) waitForRepaint().then(() => sendResponse(result));
+      else sendResponse(result);
     } catch (e) {
       sendResponse({ error: e.message });
     }
