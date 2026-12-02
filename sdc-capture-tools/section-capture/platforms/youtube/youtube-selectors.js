@@ -112,7 +112,10 @@ registerPlatform({
         "#guide-inner-content",
         "ytd-guide-renderer",
         "ytd-mini-guide-renderer",
-        { selector: "#page-header-banner, #page-header, #tabs-inner-container", persistent: true }
+        {
+          selector: "#page-header-banner, #page-header, #tabs-inner-container, #tabs-container, tp-yt-app-header > #contentContainer",
+          persistent: true
+        }
       ],
       padding: { top: 0, bottom: 0, left: 0, right: 0 },
       itemsInclude: "ytd-rich-item-renderer",

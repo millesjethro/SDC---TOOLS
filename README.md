@@ -23,6 +23,7 @@
 
 | Version | Release page | Download |
 | --- | --- | --- |
+| 0.2.8 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.8) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-v0.2.8/SDC-Capture-Tools-0.2.8.zip) |
 | 0.2.7 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.7) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-v0.2.7/SDC-Capture-Tools-0.2.7.zip) |
 | 0.2.6 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.6) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-v0.2.6/SDC-Capture-Tools-0.2.6.zip) |
 | 0.2.5 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.5) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-v0.2.5/SDC-Capture-Tools-0.2.5.zip) |
