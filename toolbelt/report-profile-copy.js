@@ -1,6 +1,6 @@
 (() => {
   const profileSection = "#profile_link > div:nth-of-type(2)";
-  const networkRoute = /^\/webform\/([^/]+)\/networks\/([^/]+)\/?$/;
+  const networkRoute = /^(?<path>\/webform\/(?<caseId>[^/]+)\/networks\/[^/]+)(?<edit>\/edit)?\/?$/;
   const feedbackIcons = {
     idle: "M6 5V3h7v8h-2 M3 6h7v7H3z",
     copied: "m3.5 8 3 3 6-6",
@@ -130,21 +130,19 @@
     }
     const shown = new Set();
     const urlCounts = new Map();
-    const currentNetwork = networkRoute.exec(location.pathname);
-    const currentPath = currentNetwork && location.pathname.replace(/\/$/, "");
-    const hasLiveProfile = currentPath && document.querySelector(profileSection);
-    if (hasLiveProfile) {
-      results.set(currentPath, { url: profileUrl(document, location.href) });
+    const currentNetwork = networkRoute.exec(location.pathname)?.groups;
+    if (currentNetwork && !currentNetwork.edit && document.querySelector(profileSection)) {
+      results.set(currentNetwork.path, { url: profileUrl(document, location.href) });
     }
 
     if (currentCase) {
       for (const anchor of document.querySelectorAll('[id^="category"] > ul > li > a[href]')) {
         if (!/^category\d+$/.test(anchor.parentElement.parentElement.parentElement.id)) continue;
-        const network = anchor.origin === location.origin && networkRoute.exec(anchor.pathname);
-        if (!network || network[1] !== currentCase) continue;
+        const network = anchor.origin === location.origin && networkRoute.exec(anchor.pathname)?.groups;
+        if (!network || network.caseId !== currentCase) continue;
         const check = anchor.querySelector(":scope > div > div:nth-of-type(2) > div:nth-of-type(1)");
         if (!check) continue;
-        const path = anchor.pathname.replace(/\/$/, "");
+        const { path } = network;
         const cached = results.get(path);
         if (cached?.url) {
           showControl(anchor, check, cached.url);
