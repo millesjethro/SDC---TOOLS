@@ -1168,15 +1168,16 @@
     const expectations = {
       match: 'First line must be bold',
       none: 'First line must say “None found.”',
-      possible: 'First line must start with “Possible”',
+      possible: 'First line must start with “Possible” and be entirely bold',
     };
     if (!expectations[state]) return;
-    const valid = state === 'match'
-      ? first?.nodes.filter(node => norm(node.nodeValue)).every(node => {
-        const weight = getComputedStyle(node.parentElement).fontWeight;
-        return weight === 'bold' || Number(weight) >= 600;
-      })
-      : state === 'none' ? /^none found\s*\.$/.test(text) : /^possible\b/.test(text);
+    const valid = state === 'none'
+      ? /^none found\s*\.$/.test(text)
+      : (state === 'match' || /^possible\b/.test(text))
+        && first?.nodes.filter(node => norm(node.nodeValue)).every(node => {
+          const weight = getComputedStyle(node.parentElement).fontWeight;
+          return weight === 'bold' || Number(weight) >= 600;
+        });
     if (!valid) paint(first?.nodes.find(node => norm(node.nodeValue))?.parentElement || bodies[0],
       SEV.noMatchSummary, expectations[state]);
   }
