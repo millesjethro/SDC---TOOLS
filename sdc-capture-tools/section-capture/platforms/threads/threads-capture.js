@@ -35,6 +35,10 @@ registerCapture("threads", {
     await Engine.keepOnePhoto(ctx);
     await Engine.hideStickyForContinue(ctx);
     let region = await Engine.measure(ctx);
+    if (ctx.section === "no_comments" && region.mode === "window") {
+      // The start column also contains replies. Crop at the post's own end.
+      region.height = Math.max(0, Math.min(region.height, region.endElementBottom - region.top));
+    }
     // Posts and comments load as you scroll, so load them first.
     if (loadsMore) region = await Engine.loadAll(ctx, region, { maxScrolls: 40, waitMs: 1500 });
     const slice = await Engine.chooseSlice(ctx, region);

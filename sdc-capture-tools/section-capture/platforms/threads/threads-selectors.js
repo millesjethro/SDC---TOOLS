@@ -2,9 +2,7 @@
 // WHAT to find on Threads pages (the "needed divs"). HOW it is captured is in
 // threads-capture.js. Every field is explained in registry.js.
 
-// Both targets work inside the same box on Threads: the page's main
-// column. The capture starts and ends there, so it ends at the last item
-// that is loaded.
+// The profile and with-comments captures use the full column.
 const THREADS_PAGE =
   "div#barcelona-page-layout:nth-of-type(1) > div:nth-of-type(2) > div > div:nth-of-type(2) > div";
 
@@ -13,8 +11,10 @@ const THREADS_POSTS =
   THREADS_PAGE + " > div:nth-of-type(1) > div:nth-of-type(4) > div > div:nth-of-type(n)";
 
 // Related Highlights: just the post, without the comments.
+const THREADS_POST_COLUMN = "div[aria-label='Column body']";
 const THREADS_POST_ONLY =
-  THREADS_PAGE + " > div:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(2) > div > div > div";
+  THREADS_POST_COLUMN + " > div:nth-of-type(1) > div:nth-of-type(1) > div > div > div:nth-of-type(2)" +
+  " > div > div > div > div > div > div:nth-of-type(4)";
 
 registerPlatform({
   id: "threads",
@@ -45,7 +45,7 @@ registerPlatform({
       label: "Related Highlights",
       // Start and end depend on the Section.
       startSelector: {
-        no_comments: THREADS_POST_ONLY,
+        no_comments: THREADS_POST_COLUMN,
         comments: THREADS_PAGE
       },
       endSelector: {
