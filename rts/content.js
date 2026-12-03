@@ -572,17 +572,17 @@
   function summaryLines(body) {
     const BLOCK = /^(P|DIV|LI|UL|OL|H[1-6]|TR|TABLE|BLOCKQUOTE)$/;
     const lines = [];
-    let cur = { text: '', links: [] };
-    const flush = () => { lines.push(cur); cur = { text: '', links: [] }; };
+    let cur = { text: '', links: [], nodes: [] };
+    const flush = () => { lines.push(cur); cur = { text: '', links: [], nodes: [] }; };
     (function walk(node) {
       for (const c of node.childNodes) {
-        if (c.nodeType === 3) { cur.text += c.nodeValue; continue; }
+        if (c.nodeType === 3) { cur.text += c.nodeValue; cur.nodes.push(c); continue; }
         if (c.nodeType !== 1) continue;
         if (c.tagName === 'BR') { flush(); continue; }
         const block = BLOCK.test(c.tagName);
         if (block) flush();
-        if (c.tagName === 'A' && c.getAttribute('href')) { cur.links.push(c); cur.text += c.textContent; }
-        else walk(c);
+        if (c.tagName === 'A' && c.getAttribute('href')) cur.links.push(c);
+        walk(c);
         if (block) flush();
       }
     })(body);
@@ -1154,7 +1154,35 @@
     });
   }
 
+  function isCategory17Network() {
+    const path = location.pathname.replace(/\/+$/, '');
+    return [...document.querySelectorAll('#category17 a[href]')].some(link =>
+      link.origin === location.origin && link.pathname.replace(/\/+$/, '') === path
+    );
+  }
+
+  function category17SummaryCheck(summary, state) {
+    const bodies = bodiesOf(summary);
+    const first = bodies.flatMap(summaryLines).find(line => norm(line.text));
+    const text = norm(first?.text);
+    const expectations = {
+      match: 'First line must be bold',
+      none: 'First line must say “None found.”',
+      possible: 'First line must start with “Possible”',
+    };
+    if (!expectations[state]) return;
+    const valid = state === 'match'
+      ? first?.nodes.filter(node => norm(node.nodeValue)).every(node => {
+        const weight = getComputedStyle(node.parentElement).fontWeight;
+        return weight === 'bold' || Number(weight) >= 600;
+      })
+      : state === 'none' ? /^none found\s*\.$/.test(text) : /^possible\b/.test(text);
+    if (!valid) paint(first?.nodes.find(node => norm(node.nodeValue))?.parentElement || bodies[0],
+      SEV.noMatchSummary, expectations[state]);
+  }
+
   function networksChecks(state, google, summaries, policy) {
+    const category17 = isCategory17Network();
     followersChecks();
     const noPersonal = [...document.querySelectorAll('[id="profile_summary"]')].some(e => /nopersonalmatchfound/.test(letters(textOf(e))));
 
@@ -1175,6 +1203,11 @@
     const skippedSummaries = new Set();
     summaries.forEach(el => {
       ctx = { where: 'Profile summary', row: null };
+      if (category17) {
+        skippedSummaries.add(el);
+        if (on('profileSummary')) category17SummaryCheck(el, state);
+        return;
+      }
       const rawSummary = textOf(el).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
       const summary = norm(rawSummary);
       if (state === 'none' && NO_MATCH_SEARCH_QUERY.test(summary)) {
@@ -1198,13 +1231,13 @@
       if (on('socmedLinks')) bodiesOf(el).forEach(socmedLinkChecks);
       if (on('sameParen')) bodiesOf(el).forEach(sameParenChecks);
     });
-    if (state !== 'none' && on('linkInSummary')) linkInSummaryChecks();
+    if (!category17 && state !== 'none' && on('linkInSummary')) linkInSummaryChecks();
     if (on('placeholders')) placeholderChecks(skippedSummaries);
     if (on('orangeText')) orangeTextChecks(skippedSummaries);
     if (on('mediaLinks')) mediaLinkChecks(skippedSummaries);
     // Count matching runs only on Google Networks when enabled in the popup.
-    if (on('businessPage')) businessPageChecks();                                                                           // header (BA) -> "Identified Business Page"
-    if (google && state !== 'none' && on('googleImage') && settings.googleMatch) sourceImageChecks(summaries);
+    if (!category17 && on('businessPage')) businessPageChecks();                                                                           // header (BA) -> "Identified Business Page"
+    if (!category17 && google && state !== 'none' && on('googleImage') && settings.googleMatch) sourceImageChecks(summaries);
 
     // #screenshots
     if (!policy) return;
