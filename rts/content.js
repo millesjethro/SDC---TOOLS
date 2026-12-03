@@ -1163,21 +1163,21 @@
 
   function category17SummaryCheck(summary, state) {
     const bodies = bodiesOf(summary);
-    const first = bodies.flatMap(summaryLines).find(line => norm(line.text));
-    const text = norm(first?.text);
+    const lines = bodies.flatMap(summaryLines).filter(line => norm(line.text));
+    const first = lines[0];
+    const text = first?.text.replace(/\s+/g, ' ').trim();
     const expectations = {
-      match: 'First line must be bold',
-      none: 'First line must say “None found.”',
-      possible: 'First line must start with “Possible” and be entirely bold',
+      match: 'First line must be bold or semibold',
+      none: 'Summary must contain only “None found.” in regular text',
+      possible: 'First line must start with “Possible” and be entirely bold or semibold',
     };
     if (!expectations[state]) return;
+    const weights = first?.nodes.filter(node => norm(node.nodeValue))
+      .map(node => getComputedStyle(node.parentElement).fontWeight) ?? [];
+    const isEmphasized = weight => weight === 'bold' || Number(weight) >= 600;
     const valid = state === 'none'
-      ? /^none found\s*\.$/.test(text)
-      : (state === 'match' || /^possible\b/.test(text))
-        && first?.nodes.filter(node => norm(node.nodeValue)).every(node => {
-          const weight = getComputedStyle(node.parentElement).fontWeight;
-          return weight === 'bold' || Number(weight) >= 600;
-        });
+      ? lines.length === 1 && text === 'None found.' && !weights.some(isEmphasized)
+      : !!first && (state === 'match' || /^possible\b/i.test(text)) && weights.every(isEmphasized);
     if (!valid) paint(first?.nodes.find(node => norm(node.nodeValue))?.parentElement || bodies[0],
       SEV.noMatchSummary, expectations[state]);
   }

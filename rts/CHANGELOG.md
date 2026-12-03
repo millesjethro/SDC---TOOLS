@@ -1,6 +1,9 @@
 # RTS changelog
 Versioning: 1.0.1 → 1.0.5, then 1.1.0 → 1.1.5, then 1.2.0 → 1.2.5 ...
 
+## 1.7.3
+- Category 17 match and possible-match summaries accept a bold or semibold first line. No-match summaries must contain only “None found.” in regular text.
+
 ## 1.7.2
 - Networks under category17 use a first-line profile summary check based on the match result. For possible matches, the line starts with “Possible” and is entirely bold.
 - Accept Followers and Followings, Followers, or Followings as follower spreadsheet endings.
