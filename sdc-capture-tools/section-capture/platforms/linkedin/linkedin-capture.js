@@ -6,7 +6,7 @@
 //   measure -> shoot.
 //   Sections: remove clutter -> measure -> scroll to load everything
 //   (clicking "...more" on the way) -> shoot.
-//   Related Highlights: capture the post, optionally loading its comments.
+//   Related Highlights: capture the post, optionally loading comments for a 15,000px slice.
 // Which targets scroll the page first to load everything.
 const LINKEDIN_LOADS_EVERYTHING = {
   Profile_default: false,
@@ -32,13 +32,13 @@ registerCapture("linkedin", {
   sections: {
     related_highlights_rh: [
       { id: "no_comments", label: "Post" },
-      { id: "comments", label: "Post + Comments" }
+      { id: "with_comments_15k", label: "Post + Comments" }
     ]
   },
 
   run: async (ctx) => {
     const isPost = ctx.target.id === "related_highlights_rh";
-    const withComments = isPost && ctx.section === "comments";
+    const withComments = isPost && ctx.section === "with_comments_15k";
     const postId = isPost ? linkedInPostId(ctx.tab.url) : null;
     if (withComments) {
       if (!postId) throw new Error("Open a LinkedIn post URL to capture its comments.");
