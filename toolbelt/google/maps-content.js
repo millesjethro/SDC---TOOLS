@@ -56,18 +56,12 @@
         letter-spacing: .1px;
         overflow: hidden;
       }
-      .${cls}__next {
-        min-height: 24px;
-        padding: 2px 6px;
-        border: 1px solid currentColor;
-        border-radius: 999px;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        font-size: 11px;
+      button.${cls}__pill {
+        appearance: none;
+        text-align: start;
         cursor: pointer;
       }
-      .${cls}__next:focus-visible {
+      button.${cls}__pill:focus-visible {
         outline: 2px solid currentColor;
         outline-offset: 2px;
       }
@@ -150,30 +144,27 @@
       label.dataset.reviewId = review.id;
       label.dataset.dateView = 'created';
     }
-    const edited = review.editedAt && label.dataset.dateView === 'edited';
+    const hasEdit = Boolean(review.editedAt);
+    let pill = label.querySelector(`.${cls}__pill`);
+    if (hasEdit !== (pill.tagName === 'BUTTON')) {
+      const replacement = document.createElement(hasEdit ? 'button' : 'span');
+      replacement.className = pill.className;
+      if (hasEdit) {
+        replacement.type = 'button';
+        replacement.setAttribute('aria-live', 'polite');
+        replacement.addEventListener('click', event => {
+          event.stopPropagation();
+          label.dataset.dateView = label.dataset.dateView === 'edited' ? 'created' : 'edited';
+          schedule();
+        });
+      }
+      pill.replaceWith(replacement);
+      pill = replacement;
+    }
+    if (!hasEdit) label.dataset.dateView = 'created';
+    const edited = label.dataset.dateView === 'edited';
     setLabelText(label, edited ? `Edited: ${format(review.editedAt)}` : `Created: ${format(review.timestamp)}`);
-
-    let next = label.querySelector(`.${cls}__next`);
-    if (!review.editedAt) {
-      next?.remove();
-      label.dataset.dateView = 'created';
-      return;
-    }
-    if (!next) {
-      next = document.createElement('button');
-      next.type = 'button';
-      next.className = `${cls}__next`;
-      next.textContent = 'Next';
-      label.querySelector(`.${cls}__pill`).setAttribute('aria-live', 'polite');
-      next.addEventListener('click', event => {
-        event.stopPropagation();
-        label.dataset.dateView = label.dataset.dateView === 'edited' ? 'created' : 'edited';
-        schedule();
-      });
-      label.appendChild(next);
-    }
-    next.title = edited ? 'Show created date' : 'Show edited date';
-    next.setAttribute('aria-label', `Next: ${next.title}`);
+    if (hasEdit) pill.title = edited ? 'Show created date' : 'Show edited date';
   }
 
   function render() {
