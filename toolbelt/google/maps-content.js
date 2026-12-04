@@ -163,7 +163,7 @@
     }
     if (!hasEdit) label.dataset.dateView = 'created';
     const edited = label.dataset.dateView === 'edited';
-    setLabelText(label, edited ? `Edited: ${format(review.editedAt)}` : `Created: ${format(review.timestamp)}`);
+    setLabelText(label, format(edited ? review.editedAt : review.timestamp));
     if (hasEdit) pill.title = edited ? 'Show created date' : 'Show edited date';
   }
 
