@@ -26,6 +26,25 @@ function linkedInCommentRoots(id) {
     .map(type => `[id^='${LINKEDIN_COMMENT_ID}${type}:${id},'][id$=')']`).join(", ");
 }
 
+async function selectLinkedInDiscussion(ctx, target, postId, waitMs = 0) {
+  const roots = postId ? `:is(${linkedInCommentRoots(postId)})` : null;
+  const selectors = [
+    ...(roots ? [`${roots} > div > div`, roots] : []),
+    LINKEDIN_LOCAL_COMMENTS
+  ];
+  const { selector, error } = await Engine.sendMessageToTab(ctx.tab.id, {
+    action: "findRenderedSelector",
+    selectors,
+    waitMs
+  });
+  if (error) throw new Error(error);
+  ctx.itemsSelector = selector;
+  ctx.endIncludesItems = true;
+  ctx.target = selector ? { ...target, endSelector: [selector, target.endSelector] } : target;
+  ctx.captureTarget = ctx.target;
+  return selector;
+}
+
 registerCapture("linkedin", {
   // Which Section choices each target offers (see SECTIONS in engine.js).
   // None listed = every target gets Engine.SECTIONS.BASIC.
@@ -40,17 +59,25 @@ registerCapture("linkedin", {
     const isPost = ctx.target.id === "related_highlights_rh";
     const withComments = isPost && ctx.section === "with_comments_15k";
     const postId = isPost ? linkedInPostId(ctx.tab.url) : null;
+    const postTarget = ctx.target;
+    let commentSelector;
     if (withComments) {
-      if (!postId) throw new Error("Open a LinkedIn post URL to capture its comments.");
-      ctx.itemsSelector = `:is(${linkedInCommentRoots(postId)}) > div > div`;
-      ctx.endIncludesItems = true;
+      ctx.includeStaticPrefixInLimit = true;
+      commentSelector = await selectLinkedInDiscussion(ctx, postTarget, postId);
+      if (!commentSelector) {
+        await Engine.clickButtons({
+          ...ctx,
+          target: { ...postTarget, clickBeforeCapture: LINKEDIN_OPEN_COMMENTS }
+        });
+        commentSelector = await selectLinkedInDiscussion(ctx, postTarget, postId, 2000);
+      }
     } else if (isPost) {
       ctx.target = {
         ...ctx.target,
         clickBeforeCapture: [],
         removeBeforeCapture: [
           {
-            selector: postId ? linkedInCommentRoots(postId) : `${LINKEDIN_POST_DETAIL} [id^='${LINKEDIN_COMMENT_ID}']`,
+            selector: postId ? `${linkedInCommentRoots(postId)}, ${LINKEDIN_LOCAL_COMMENTS}` : LINKEDIN_LOCAL_COMMENTS,
             persistent: true
           }
         ]
@@ -65,6 +92,16 @@ registerCapture("linkedin", {
     await Engine.hideStickyForContinue(ctx);
     let region = await Engine.measure(ctx);
     if (loadsEverything) region = await Engine.loadAll(ctx, region);
+    if (withComments) {
+      const loadedSelector = await selectLinkedInDiscussion(ctx, postTarget, postId);
+      if (loadedSelector && loadedSelector !== commentSelector) {
+        // A discussion opened while loading can introduce its own scroll container.
+        region = await Engine.loadAll(ctx, await Engine.measure(ctx));
+      }
+      if (!loadedSelector) {
+        throw new Error("No LinkedIn comments loaded. Open the post’s comments and try again.");
+      }
+    }
     const slice = await Engine.chooseSlice(ctx, region);
     if (slice.nothingLeft) return slice;
     const shot = await Engine.screenshot(ctx, slice);

@@ -647,7 +647,8 @@ async function chooseSlice(ctx, region) {
   if (ctx.mode === "unli") {
     await storageRemove(ctx.progressKey);
   } else if (ctx.mode === "15k") {
-    sliceEnd = avoidSplitting(Math.min(SLICE_HEIGHT, totalHeight), 0);
+    const prefixHeight = ctx.includeStaticPrefixInLimit ? region.staticPrefixHeight || 0 : 0;
+    sliceEnd = avoidSplitting(Math.min(Math.max(0, SLICE_HEIGHT - prefixHeight), totalHeight), 0);
   } else if (ctx.mode === "firstview" && ctx.landingItems && items.length) {
     // Landing Page set to a number of items: the first N (fewer if the page
     // has fewer).

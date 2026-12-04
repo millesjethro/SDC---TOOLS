@@ -6,8 +6,29 @@
 const LINKEDIN_POST_DETAIL = "[id^='expanded'][id$='FeedType_FEED_DETAIL']";
 const LINKEDIN_POST_CONTENT = LINKEDIN_POST_DETAIL + " > div > div:nth-of-type(1) > div";
 const LINKEDIN_COMMENT_ID = "replaceableComment_urn:li:comment:(";
+const LINKEDIN_DISCUSSION = ":is(.comments-comments-list, .comments-comment-list, .comments-comment-list__container, [aria-label='Comments' i], [data-testid='comments-list'], [data-test-id='comments-list'])";
+const LINKEDIN_DISCUSSION_SCOPE =
+  `:is(${LINKEDIN_POST_DETAIL} ${LINKEDIN_DISCUSSION}, ${LINKEDIN_POST_DETAIL} + ${LINKEDIN_DISCUSSION})`;
+const LINKEDIN_COMMENT_ROW =
+  `:is([id^='${LINKEDIN_COMMENT_ID}'], .comments-comment-item, .comments-comment-entity, [data-testid='comment-item'], [data-test-id='comment-item'])`;
+const LINKEDIN_LOCAL_COMMENTS =
+  `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) ${LINKEDIN_COMMENT_ROW}`;
 const LINKEDIN_POST_BUTTON =
   LINKEDIN_POST_DETAIL + " :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])";
+const LINKEDIN_LOAD_COMMENTS_BUTTON =
+  `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])`;
+const LINKEDIN_OPEN_COMMENT_LABEL =
+  ":is([aria-label='Comment' i], [aria-label^='Comment on ' i], [aria-label='Show comments' i], [aria-label='View comments' i])";
+const LINKEDIN_COMMENT_TEXT_BUTTON = `${LINKEDIN_POST_BUTTON}:not(${LINKEDIN_OPEN_COMMENT_LABEL})`;
+const LINKEDIN_OPEN_COMMENTS = [
+  `${LINKEDIN_POST_BUTTON}${LINKEDIN_OPEN_COMMENT_LABEL}`,
+  {
+    tag: `${LINKEDIN_COMMENT_TEXT_BUTTON}, ${LINKEDIN_COMMENT_TEXT_BUTTON} *`,
+    text: "^(comment|show comments|view (all )?comments)$",
+    match: "regex",
+    visibleOnly: true
+  }
+];
 
 registerPlatform({
   id: "linkedin",
@@ -53,8 +74,8 @@ registerPlatform({
       endSelector: LINKEDIN_POST_CONTENT + " > div:nth-of-type(3)",
       clickBeforeCapture: [
         {
-          tag: `${LINKEDIN_POST_BUTTON}, ${LINKEDIN_POST_BUTTON} *`,
-          text: "^(load|show|see) more comments$",
+          tag: `${LINKEDIN_LOAD_COMMENTS_BUTTON}, ${LINKEDIN_LOAD_COMMENTS_BUTTON} *`,
+          text: "^(load|show|see|view) more comments$",
           match: "regex",
           visibleOnly: true
         }

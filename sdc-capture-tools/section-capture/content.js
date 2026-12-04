@@ -1060,6 +1060,20 @@ function hasVisibleImage(selector) {
   });
 }
 
+async function findRenderedSelector(selectors, waitMs = 0) {
+  const deadline = Date.now() + waitMs;
+  do {
+    const selector = selectors.find(candidate => Array.from(document.querySelectorAll(candidate)).some(el => {
+      if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return false;
+      const { width, height } = el.getBoundingClientRect();
+      return width > 0 && height > 0;
+    }));
+    if (selector) return { selector };
+    if (Date.now() >= deadline) return { selector: null };
+    await new Promise(resolve => setTimeout(resolve, 125));
+  } while (true);
+}
+
 // First element matching a selector (or a list of fallback selectors).
 function findElement(selector) {
   const resolved = resolveSelector(selector);
@@ -1138,6 +1152,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   if (msg.action === "hasVisibleImage") {
     sendResponse({ hasImage: hasVisibleImage(msg.selector) });
+    return true;
+  }
+
+  if (msg.action === "findRenderedSelector") {
+    findRenderedSelector(msg.selectors, msg.waitMs).then(sendResponse, error => sendResponse({ error: error.message }));
     return true;
   }
 
