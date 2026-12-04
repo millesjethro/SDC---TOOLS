@@ -3,6 +3,11 @@
   let visible = true, scheduled = false;
   const cls = 'maps-exact-review-date';
   const styleId = 'maps-exact-review-date-style';
+  const reviewHeader = 'div.DU9Pgb';
+  const reviewCard = '[data-review-id], [data-reviewid], .jftiEf';
+  const responseHeader = 'div[aria-label="Google Maps"] > div:nth-of-type(9) > div:nth-of-type(10)'
+    + ' > div > div > div:nth-of-type(1) > div:nth-of-type(4) > div > div:nth-of-type(1) > div > div > div'
+    + ' > div:nth-of-type(4) > div > div > div:nth-of-type(3) > div:nth-of-type(5) > div:nth-of-type(1)';
   const normalize = s => String(s || '').replace(/\s+/g,' ').trim().toLowerCase();
   const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const format = timestamp => dateFormat.format(timestamp / 1000);
@@ -15,10 +20,11 @@
       .${cls} {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 8px;
+        max-width: calc(100% - 8px);
         margin-left: 8px;
         vertical-align: middle;
-        white-space: nowrap;
       }
       .${cls}__dot {
         font-size: 14px;
@@ -29,6 +35,8 @@
         position: relative;
         display: inline-flex;
         align-items: center;
+        box-sizing: border-box;
+        max-width: 100%;
         min-height: 24px;
         padding: 4px 10px;
         border-radius: 999px;
@@ -47,7 +55,21 @@
         font-weight: 600;
         letter-spacing: .1px;
         overflow: hidden;
-        white-space: pre-line;
+      }
+      .${cls}__next {
+        min-height: 24px;
+        padding: 2px 6px;
+        border: 1px solid currentColor;
+        border-radius: 999px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .${cls}__next:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
       }
       .${cls}__pill::before {
         content: '';
@@ -66,12 +88,12 @@
 
   function match(header) {
     const candidates = [...records.values()];
-    const card = header.closest('[data-review-id], [data-reviewid], .jftiEf');
+    const card = header.closest(reviewCard);
     const id = card?.getAttribute('data-review-id') || card?.getAttribute('data-reviewid');
     if (id && records.has(id)) return records.get(id);
     let scope = card || header;
     for (let i = 0; scope && i < 5; i++, scope = scope.parentElement) {
-      if (scope.querySelectorAll('div.DU9Pgb').length > 1) break;
+      if (scope.querySelectorAll(reviewHeader).length > 1) break;
       const links = [...scope.querySelectorAll('a[href*="/maps/contrib/"]')];
       const byContributor = candidates.filter(r => links.some(a => a.href.includes('/maps/contrib/' + r.contributor)));
       const byName = candidates.filter(r => normalize(scope.textContent).includes(normalize(r.author)));
@@ -86,38 +108,98 @@
     return null;
   }
 
-  function createLabel() {
-    const label = document.createElement('span');
-    label.className = cls;
-    label.innerHTML = `<span class="${cls}__dot">•</span><span class="${cls}__pill"></span>`;
+  function findResponseHeader(header, exactHeader) {
+    const card = header.closest(reviewCard);
+    const scopes = card ? [card] : [];
+    if (!card) {
+      let scope = header.parentElement;
+      for (let depth = 0; scope && depth < 5; depth++, scope = scope.parentElement) {
+        if (scope.querySelectorAll(reviewHeader).length !== 1) break;
+        scopes.push(scope);
+      }
+    }
+
+    for (const scope of scopes) {
+      if (exactHeader && scope.contains(exactHeader)) return exactHeader;
+      const reply = scope.querySelector('div.CDe7pd');
+      if (reply) return reply.querySelector(':scope > div:first-of-type') ?? reply;
+    }
+    return null;
+  }
+
+  function getLabel(target, kind) {
+    let label = target.querySelector(`:scope > .${cls}[data-kind="${kind}"]`);
+    if (!label) {
+      label = document.createElement('span');
+      label.className = cls;
+      label.dataset.kind = kind;
+      label.innerHTML = `<span class="${cls}__dot" aria-hidden="true">•</span><span class="${cls}__pill"></span>`;
+      target.appendChild(label);
+    }
     return label;
+  }
+
+  function setLabelText(label, text) {
+    const pill = label.querySelector(`.${cls}__pill`);
+    if (pill.textContent !== text) pill.textContent = text;
+    label.title = text;
+  }
+
+  function updateReviewLabel(label, review) {
+    if (label.dataset.reviewId !== review.id) {
+      label.dataset.reviewId = review.id;
+      label.dataset.dateView = 'created';
+    }
+    const edited = review.editedAt && label.dataset.dateView === 'edited';
+    setLabelText(label, edited ? `Edited: ${format(review.editedAt)}` : `Created: ${format(review.timestamp)}`);
+
+    let next = label.querySelector(`.${cls}__next`);
+    if (!review.editedAt) {
+      next?.remove();
+      label.dataset.dateView = 'created';
+      return;
+    }
+    if (!next) {
+      next = document.createElement('button');
+      next.type = 'button';
+      next.className = `${cls}__next`;
+      next.textContent = 'Next';
+      label.querySelector(`.${cls}__pill`).setAttribute('aria-live', 'polite');
+      next.addEventListener('click', event => {
+        event.stopPropagation();
+        label.dataset.dateView = label.dataset.dateView === 'edited' ? 'created' : 'edited';
+        schedule();
+      });
+      label.appendChild(next);
+    }
+    next.title = edited ? 'Show created date' : 'Show edited date';
+    next.setAttribute('aria-label', `Next: ${next.title}`);
   }
 
   function render() {
     scheduled = false;
     ensureStyles();
-    for (const header of document.querySelectorAll('div.DU9Pgb')) {
-      let label = header.querySelector(`:scope > .${cls}`);
-      const review = visible ? match(header) : null;
-      if (!review) {
-        label?.remove();
-        continue;
+    const shown = new Set();
+    if (visible) {
+      const exactHeader = document.querySelector(responseHeader);
+      for (const header of document.querySelectorAll(reviewHeader)) {
+        const review = match(header);
+        if (!review) continue;
+        const label = getLabel(header, 'review');
+        updateReviewLabel(label, review);
+        shown.add(label);
+
+        if (!review.responseAt) continue;
+        const replyHeader = findResponseHeader(header, exactHeader);
+        if (!replyHeader) continue;
+        const response = getLabel(replyHeader, 'response');
+        setLabelText(response, `Response: ${format(review.responseAt)}`);
+        shown.add(response);
       }
-      if (!label) {
-        label = createLabel();
-        header.appendChild(label);
-      }
-      const dates = [`Created: ${format(review.timestamp)}`];
-      if (review.editedAt) dates.push(`Edited: ${format(review.editedAt)}`);
-      if (review.responseAt) dates.push(`Response: ${format(review.responseAt)}`);
-      const text = dates.join('\n');
-      const pill = label.querySelector(`.${cls}__pill`);
-      if (pill.textContent !== text) pill.textContent = text;
-      label.title = text;
     }
-    document.querySelectorAll('.' + cls).forEach(el => {
-      if (!el.parentElement?.matches('div.DU9Pgb')) el.remove();
-    });
+    for (const label of document.querySelectorAll('.' + cls)) {
+      if (!shown.has(label)) label.remove();
+    }
   }
 
   function schedule() {
