@@ -4,7 +4,8 @@
   const cls = 'maps-exact-review-date';
   const styleId = 'maps-exact-review-date-style';
   const normalize = s => String(s || '').replace(/\s+/g,' ').trim().toLowerCase();
-  const format = t => new Intl.DateTimeFormat('en-US',{month:'long',day:'numeric',year:'numeric'}).format(new Date(t/1000));
+  const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const format = timestamp => dateFormat.format(timestamp / 1000);
 
   function ensureStyles() {
     if (document.getElementById(styleId)) return;
@@ -46,6 +47,7 @@
         font-weight: 600;
         letter-spacing: .1px;
         overflow: hidden;
+        white-space: pre-line;
       }
       .${cls}__pill::before {
         content: '';
@@ -84,12 +86,10 @@
     return null;
   }
 
-  function createLabel(date) {
+  function createLabel() {
     const label = document.createElement('span');
     label.className = cls;
     label.innerHTML = `<span class="${cls}__dot">•</span><span class="${cls}__pill"></span>`;
-    label.querySelector(`.${cls}__pill`).textContent = date;
-    label.title = `Exact review date: ${date}`;
     return label;
   }
 
@@ -103,15 +103,17 @@
         label?.remove();
         continue;
       }
-      const date = format(review.timestamp);
       if (!label) {
-        label = createLabel(date);
+        label = createLabel();
         header.appendChild(label);
-      } else {
-        const pill = label.querySelector(`.${cls}__pill`);
-        if (pill && pill.textContent !== date) pill.textContent = date;
-        label.title = `Exact review date: ${date}`;
       }
+      const dates = [`Created: ${format(review.timestamp)}`];
+      if (review.editedAt) dates.push(`Edited: ${format(review.editedAt)}`);
+      if (review.responseAt) dates.push(`Response: ${format(review.responseAt)}`);
+      const text = dates.join('\n');
+      const pill = label.querySelector(`.${cls}__pill`);
+      if (pill.textContent !== text) pill.textContent = text;
+      label.title = text;
     }
     document.querySelectorAll('.' + cls).forEach(el => {
       if (!el.parentElement?.matches('div.DU9Pgb')) el.remove();
