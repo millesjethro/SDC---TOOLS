@@ -1155,9 +1155,10 @@
   }
 
   function isCategory17Network() {
-    const path = location.pathname.replace(/\/+$/, '');
+    const networkPath = path => path.replace(/\/+$/, '').replace(/\/edit$/, '');
+    const current = networkPath(location.pathname);
     return [...document.querySelectorAll('#category17 a[href]')].some(link =>
-      link.origin === location.origin && link.pathname.replace(/\/+$/, '') === path
+      link.origin === location.origin && networkPath(link.pathname) === current
     );
   }
 
