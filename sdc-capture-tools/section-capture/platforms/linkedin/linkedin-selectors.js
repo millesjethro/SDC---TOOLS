@@ -80,7 +80,9 @@ registerPlatform({
           visibleOnly: true
         }
       ],
-      removeBeforeCapture: [],
+      removeBeforeCapture: [
+        { selector: LINKEDIN_POST_DETAIL + " > div > div:nth-of-type(3) > div", persistent: true }
+      ],
       padding: { top: 0, bottom: 0, left: 0, right: 0 }
     }
   ],

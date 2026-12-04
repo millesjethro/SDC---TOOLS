@@ -76,6 +76,7 @@ registerCapture("linkedin", {
         ...ctx.target,
         clickBeforeCapture: [],
         removeBeforeCapture: [
+          ...postTarget.removeBeforeCapture,
           {
             selector: postId ? `${linkedInCommentRoots(postId)}, ${LINKEDIN_LOCAL_COMMENTS}` : LINKEDIN_LOCAL_COMMENTS,
             persistent: true
