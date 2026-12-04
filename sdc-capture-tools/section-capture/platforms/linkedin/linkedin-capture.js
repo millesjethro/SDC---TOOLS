@@ -91,8 +91,8 @@ registerCapture("linkedin", {
     if (!loadsEverything) await Engine.clickButtons(ctx);
     await Engine.removeBefore(ctx);
     await Engine.hideStickyForContinue(ctx);
-    let region = await Engine.measure(ctx);
-    if (loadsEverything) region = await Engine.loadAll(ctx, region);
+    let region;
+    if (loadsEverything) region = await Engine.loadAll(ctx, await Engine.measure(ctx));
     if (withComments) {
       const loadedSelector = await selectLinkedInDiscussion(ctx, postTarget, postId);
       if (loadedSelector && loadedSelector !== commentSelector) {
@@ -103,6 +103,17 @@ registerCapture("linkedin", {
         throw new Error("No LinkedIn comments loaded. Open the post’s comments and try again.");
       }
     }
+    if (isPost) {
+      await Engine.clickButtons({
+        ...ctx,
+        target: {
+          ...ctx.target,
+          clickBeforeCapture: [LINKEDIN_EXPAND_POST_TEXT],
+          skipButtonClick: [LINKEDIN_LOCAL_COMMENTS]
+        }
+      });
+    }
+    if (isPost || !region) region = await Engine.measure(ctx);
     const slice = await Engine.chooseSlice(ctx, region);
     if (slice.nothingLeft) return slice;
     const shot = await Engine.screenshot(ctx, slice);

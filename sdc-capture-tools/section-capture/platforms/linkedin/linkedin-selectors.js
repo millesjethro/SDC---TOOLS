@@ -15,6 +15,15 @@ const LINKEDIN_LOCAL_COMMENTS =
   `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) ${LINKEDIN_COMMENT_ROW}`;
 const LINKEDIN_POST_BUTTON =
   LINKEDIN_POST_DETAIL + " :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])";
+const LINKEDIN_POST_TEXT_BUTTON =
+  `${LINKEDIN_POST_CONTENT} :is(button, [role='button'], a[href]):not(:disabled, [aria-disabled='true'], [aria-haspopup]:not([aria-haspopup='false']))`;
+const LINKEDIN_EXPAND_POST_TEXT = {
+  tag: `${LINKEDIN_POST_TEXT_BUTTON}, ${LINKEDIN_POST_TEXT_BUTTON} *`,
+  text: "^(?:(?:…|\\.\\.\\.)\\s*)?(?:see\\s+)?more$",
+  match: "regex",
+  visibleOnly: true,
+  once: true
+};
 const LINKEDIN_LOAD_COMMENTS_BUTTON =
   `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])`;
 const LINKEDIN_OPEN_COMMENT_LABEL =
