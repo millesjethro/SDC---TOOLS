@@ -6,9 +6,7 @@
 //   shoot. The profile is one screen of content, so nothing is scrolled
 //   to load.
 registerCapture("signalhire", {
-  // Which Section choices each target offers (see SECTIONS in engine.js).
-  // None listed = every target gets Engine.SECTIONS.BASIC.
-  sections: {},
+  sections: { profile_default: Engine.SECTIONS.TIMELINE },
 
   run: async (ctx) => {
     await Engine.clickButtons(ctx);

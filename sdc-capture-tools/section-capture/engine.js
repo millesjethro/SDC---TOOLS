@@ -62,6 +62,10 @@ const SLICE_HEIGHT = 15000; // pixels captured per "Full-Capture" slice
 // ---------- Section choices ----------
 // Each platform's capture file says which list each target gets.
 const SECTIONS = {
+  TIMELINE: [
+    { id: "15k", label: "Timeline: First" },
+    { id: "continue", label: "Timeline: Continue" }
+  ],
   // a feed of posts (a profile timeline)
   FEED: [
     { id: "default", label: "Default" },
@@ -560,6 +564,7 @@ async function measure(ctx) {
     padding: t.padding,
     itemsSelector: ctx.itemsSelector,
     includeSelector: t.includeSelector,
+    startAtStartElement: !!t.startAtStartElement,
     growPage: !!ctx.growPage,
     endIncludesItems: !!ctx.endIncludesItems
   });
@@ -647,8 +652,7 @@ async function chooseSlice(ctx, region) {
   if (ctx.mode === "unli") {
     await storageRemove(ctx.progressKey);
   } else if (ctx.mode === "15k") {
-    const prefixHeight = ctx.includeStaticPrefixInLimit ? region.staticPrefixHeight || 0 : 0;
-    sliceEnd = avoidSplitting(Math.min(Math.max(0, SLICE_HEIGHT - prefixHeight), totalHeight), 0);
+    sliceEnd = avoidSplitting(Math.min(SLICE_HEIGHT, totalHeight), 0);
   } else if (ctx.mode === "firstview" && ctx.landingItems && items.length) {
     // Landing Page set to a number of items: the first N (fewer if the page
     // has fewer).

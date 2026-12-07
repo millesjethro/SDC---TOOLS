@@ -5,9 +5,7 @@
 //   click "see more" buttons -> measure -> shoot. The profile card is one
 //   screen of content, so nothing is scrolled to load.
 registerCapture("rocketreach", {
-  // Which Section choices each target offers (see SECTIONS in engine.js).
-  // None listed = every target gets Engine.SECTIONS.BASIC.
-  sections: {},
+  sections: { rocketreach_default: Engine.SECTIONS.TIMELINE },
 
   run: async (ctx) => {
     await Engine.clickButtons(ctx);

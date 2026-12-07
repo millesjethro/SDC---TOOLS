@@ -30,6 +30,8 @@
 //                        selector that matches wins). startSelector,
 //                        endSelector, clickBeforeCapture and itemsInclude can
 //                        also be { sectionId: value } to differ per Section.
+//   startAtStartElement  start at startSelector's top in window captures,
+//                        even if endSelector is an enclosing block
 //   clickBeforeCapture   buttons to click first, e.g. "show more": a CSS
 //                        selector, or { text: "Translate" } to find a button
 //                        by its visible text ({ text, match: "includes" } =

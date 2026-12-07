@@ -13,8 +13,6 @@ const LINKEDIN_COMMENT_ROW =
   `:is([id^='${LINKEDIN_COMMENT_ID}'], .comments-comment-item, .comments-comment-entity, [data-testid='comment-item'], [data-test-id='comment-item'])`;
 const LINKEDIN_LOCAL_COMMENTS =
   `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) ${LINKEDIN_COMMENT_ROW}`;
-const LINKEDIN_POST_BUTTON =
-  LINKEDIN_POST_DETAIL + " :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])";
 const LINKEDIN_POST_TEXT_BUTTON =
   `${LINKEDIN_POST_CONTENT} :is(button, [role='button'], a[href]):not(:disabled, [aria-disabled='true'], [aria-haspopup]:not([aria-haspopup='false']))`;
 const LINKEDIN_EXPAND_POST_TEXT = {
@@ -24,21 +22,6 @@ const LINKEDIN_EXPAND_POST_TEXT = {
   visibleOnly: true,
   once: true
 };
-const LINKEDIN_LOAD_COMMENTS_BUTTON =
-  `:is(${LINKEDIN_POST_DETAIL}, ${LINKEDIN_DISCUSSION_SCOPE}) :is(button, [role='button']):not(:disabled):not([aria-disabled='true'])`;
-const LINKEDIN_OPEN_COMMENT_LABEL =
-  ":is([aria-label='Comment' i], [aria-label^='Comment on ' i], [aria-label='Show comments' i], [aria-label='View comments' i])";
-const LINKEDIN_COMMENT_TEXT_BUTTON = `${LINKEDIN_POST_BUTTON}:not(${LINKEDIN_OPEN_COMMENT_LABEL})`;
-const LINKEDIN_OPEN_COMMENTS = [
-  `${LINKEDIN_POST_BUTTON}${LINKEDIN_OPEN_COMMENT_LABEL}`,
-  {
-    tag: `${LINKEDIN_COMMENT_TEXT_BUTTON}, ${LINKEDIN_COMMENT_TEXT_BUTTON} *`,
-    text: "^(comment|show comments|view (all )?comments)$",
-    match: "regex",
-    visibleOnly: true
-  }
-];
-
 registerPlatform({
   id: "linkedin",
   label: "LinkedIn",
@@ -81,14 +64,8 @@ registerPlatform({
       label: "Related Highlights",
       startSelector: LINKEDIN_POST_CONTENT + " > div:nth-of-type(1)",
       endSelector: LINKEDIN_POST_CONTENT + " > div:nth-of-type(3)",
-      clickBeforeCapture: [
-        {
-          tag: `${LINKEDIN_LOAD_COMMENTS_BUTTON}, ${LINKEDIN_LOAD_COMMENTS_BUTTON} *`,
-          text: "^(load|show|see|view) more comments$",
-          match: "regex",
-          visibleOnly: true
-        }
-      ],
+      clickBeforeCapture: [LINKEDIN_EXPAND_POST_TEXT],
+      skipButtonClick: [LINKEDIN_LOCAL_COMMENTS],
       removeBeforeCapture: [
         { selector: LINKEDIN_POST_DETAIL + " > div > div:nth-of-type(3) > div", persistent: true }
       ],

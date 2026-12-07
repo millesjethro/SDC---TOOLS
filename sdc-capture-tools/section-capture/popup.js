@@ -183,7 +183,8 @@ async function refreshResumeHint() {
     resumeHint.textContent = `Saved progress: ${Math.round(stored.lastOffset).toLocaleString()} / ${Math.round(stored.totalHeight).toLocaleString()}px`;
   } else {
     resumeOffsetInput.value = "";
-    resumeHint.textContent = 'No saved progress — type a pixel value, or run "Full-Capture" first.';
+    const first = getSectionsForTarget(target).find(section => section.id === "15k");
+    resumeHint.textContent = `No saved progress — type a pixel value, or run “${first?.label || "Full-Capture"}” first.`;
   }
 }
 

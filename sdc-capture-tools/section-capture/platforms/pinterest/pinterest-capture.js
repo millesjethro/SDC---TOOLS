@@ -4,9 +4,7 @@
 // Steps:
 //   remove clutter -> measure -> scroll to load every board -> shoot.
 registerCapture("pinterest", {
-  // Which Section choices each target offers (see SECTIONS in engine.js).
-  // None listed = every target gets Engine.SECTIONS.BASIC.
-  sections: {},
+  sections: { profile_default: Engine.SECTIONS.TIMELINE },
 
   run: async (ctx) => {
     await Engine.removeBefore(ctx);

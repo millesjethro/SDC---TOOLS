@@ -9,7 +9,7 @@ registerPlatform({
   targets: [
     {
       id: "rocketreach_default",
-      label: "RocketReach",
+      label: "Profile",
       startSelector: "[class='section profile-main-card pt-4']",
       endSelector: "[class='section profile-main-card pt-4']",
       clickBeforeCapture: [{ text: "see more" }, { text: "Show more" }],

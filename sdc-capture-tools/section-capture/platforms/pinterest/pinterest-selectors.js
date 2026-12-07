@@ -18,7 +18,7 @@ registerPlatform({
   targets: [
     {
       id: "profile_default",
-      label: "Profile Landing",
+      label: "Profile",
       startSelector: PINTEREST_MAIN,
       // A list of fallbacks: the first selector that finds something wins.
       endSelector: [PINTEREST_END_2, PINTEREST_END_1],
