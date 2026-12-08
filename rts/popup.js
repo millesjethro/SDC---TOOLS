@@ -88,32 +88,35 @@ tabs.forEach((tab, index) => {
   });
 });
 
-const ignoreWords = document.getElementById('google-ignore-words');
-const ignoreSave = document.getElementById('google-ignore-save');
-const ignoreStatus = document.getElementById('google-ignore-status');
-chrome.storage.sync.get({ googleIgnoredWords: [] }, values => {
-  if (chrome.runtime.lastError) {
-    ignoreStatus.textContent = 'Couldn’t load ignored words.';
-    return;
-  }
-  ignoreWords.value = values.googleIgnoredWords.join('\n');
-  ignoreWords.disabled = ignoreSave.disabled = false;
-});
-
-document.getElementById('google-ignore-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (ignoreSave.disabled) return;
-  const labels = [...new Set(ignoreWords.value.split(/\r?\n/)
-    .map(line => line.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean))];
-  ignoreSave.disabled = true;
-  ignoreWords.disabled = true;
-  try {
-    await chrome.storage.sync.set({ googleIgnoredWords: labels });
-    ignoreWords.value = labels.join('\n');
-    ignoreStatus.textContent = 'Saved.';
-  } catch {
-    ignoreStatus.textContent = 'Couldn’t save ignored words.';
-  } finally {
+document.querySelectorAll('.ignore-form').forEach(form => {
+  const { storageKey } = form.dataset;
+  const ignoreWords = form.querySelector('textarea');
+  const ignoreSave = form.querySelector('button');
+  const ignoreStatus = form.querySelector('[role="status"]');
+  chrome.storage.sync.get({ [storageKey]: [] }, values => {
+    if (chrome.runtime.lastError) {
+      ignoreStatus.textContent = 'Couldn’t load ignored words.';
+      return;
+    }
+    ignoreWords.value = values[storageKey].join('\n');
     ignoreWords.disabled = ignoreSave.disabled = false;
-  }
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (ignoreSave.disabled) return;
+    const labels = [...new Set(ignoreWords.value.split(/\r?\n/)
+      .map(line => line.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean))];
+    ignoreSave.disabled = true;
+    ignoreWords.disabled = true;
+    try {
+      await chrome.storage.sync.set({ [storageKey]: labels });
+      ignoreWords.value = labels.join('\n');
+      ignoreStatus.textContent = 'Saved.';
+    } catch {
+      ignoreStatus.textContent = 'Couldn’t save ignored words.';
+    } finally {
+      ignoreWords.disabled = ignoreSave.disabled = false;
+    }
+  });
 });

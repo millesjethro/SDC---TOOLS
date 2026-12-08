@@ -20,12 +20,20 @@
     </section>
     <section id="ignore-panel" role="tabpanel" aria-labelledby="ignore-tab" hidden>
       <h2>Google Link Matching</h2>
-      <form id="google-ignore-form">
+      <form class="ignore-form" data-storage-key="googleIgnoredWords">
         <label for="google-ignore-words">Ignore Words</label>
         <textarea id="google-ignore-words" rows="5" maxlength="4000" aria-describedby="google-ignore-help" disabled></textarea>
         <p id="google-ignore-help">One link label per line.</p>
         <button type="submit" id="google-ignore-save" disabled>Save</button>
         <p id="google-ignore-status" role="status"></p>
+      </form>
+      <h2>“Same” Rule</h2>
+      <form class="ignore-form" data-storage-key="sameIgnoredWords">
+        <label for="same-ignore-words">Words to ignore after “same”</label>
+        <textarea id="same-ignore-words" rows="4" maxlength="4000" aria-describedby="same-ignore-help" disabled></textarea>
+        <p id="same-ignore-help">One word per line.</p>
+        <button type="submit" disabled>Save</button>
+        <p role="status"></p>
       </form>
     </section>
   </main>

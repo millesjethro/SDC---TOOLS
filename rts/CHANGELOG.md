@@ -2,6 +2,7 @@
 Versioning: 1.0.1 → 1.0.5, then 1.1.0 → 1.1.5, then 1.2.0 → 1.2.5 ...
 
 ## 1.7.3
+- Restored the “Same” rule editor in the Ignore Words tab.
 - Recognize Category 17 network URLs with or without a trailing /edit.
 - Category 17 match and possible-match summaries accept a bold or semibold first line. No-match summaries must contain only “None found.” in regular text.
 

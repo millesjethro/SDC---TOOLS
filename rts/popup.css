@@ -86,10 +86,10 @@ h2 {
   color: #19241f;
   font-weight: 700;
 }
-#google-ignore-form { display: grid; gap: 6px; }
-#google-ignore-form p { margin: 0; }
-#google-ignore-status:empty { display: none; }
-#google-ignore-words {
+.ignore-form { display: grid; gap: 6px; }
+.ignore-form p { margin: 0; }
+.ignore-form [role="status"]:empty { display: none; }
+.ignore-form textarea {
   resize: vertical;
   width: 100%;
   padding: 7px;
@@ -98,7 +98,7 @@ h2 {
   color: inherit;
   font: inherit;
 }
-#google-ignore-save {
+.ignore-form button {
   justify-self: start;
   padding: 5px 12px;
   border: 1px solid #277655;
@@ -108,7 +108,9 @@ h2 {
   font: inherit;
   cursor: pointer;
 }
-.popup-tabs button:focus-visible, #google-ignore-form :focus-visible {
+.popup-tabs button:focus-visible, .ignore-form :focus-visible {
   outline: 2px solid #146b99;
   outline-offset: 2px;
 }
+
+.ignore-form + h2 { margin-top: 16px; }
