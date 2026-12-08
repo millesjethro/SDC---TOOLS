@@ -41,7 +41,8 @@ Open Toolbelt's Links tab to choose your preferences.
 - Items: count Pinterest Pins or Facebook photos, Reels, or posts. Post scanning
   has a configurable cap. Sites can change their markup and break these collectors.
 - Source: fetch the current URL's HTML and copy or download it as UTF-8 text.
-  This is server HTML, which can differ from the live DOM after page scripts run.
+  If the request fails, Copy uses the loaded page's HTML and reports the fallback.
+  Loaded page HTML can include changes made by page scripts.
   Copy removes “Philippines” and “Philippine” and changes “.com.ph” to “.com”.
   A warning flags remaining matches after cleanup. Save keeps the original HTML.
 - Width: set a centered maximum width from 200 to 10000 pixels. Reset restores

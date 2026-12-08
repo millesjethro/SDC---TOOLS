@@ -334,7 +334,8 @@ async function runSource(action, button) {
       setSourceStatus(res?.error || "Could not read source.", "error");
       return;
     }
-    const success = action === "backup-source" ? "Source copied." : "Download started.";
+    const success = res.rendered ? "Loaded page HTML copied because the source request failed."
+      : action === "backup-source" ? "Source copied." : "Download started.";
     setSourceStatus(res.warning ? success + " " + res.warning : success, res.warning ? "warning" : "ok");
   } catch (err) { setSourceStatus(err.message, "error"); }
   finally { button.disabled = false; }

@@ -547,37 +547,49 @@ async function resetPageWidthOnActiveTab() {
 // -------------------------------------------------------------
 // Source tab (formerly "Meta Scraper")
 // Copy cleans the source before warning about remaining matches.
+// If the source request fails, Copy can use the current document.
 // Save keeps the original HTML and checks it for the same matches.
 // -------------------------------------------------------------
 
 async function handleSourceAction(action) {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return { ok: false, error: "No active tab found." };
+  const copying = action === "backup-source";
   try {
-    const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: getRawSource });
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: getRawSource,
+      args: [copying],
+    });
     const result = injection?.result;
     if (!result || result.error) throw new Error(result?.error || "Could not read source.");
-    const copying = action === "backup-source";
     const source = copying ? cleanCopiedSource(result.text) : result.text;
     const warning = buildPhWarning(source, copying);
     if (copying) {
       const [copy] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: copyTextToClipboard, args: [source] });
       if (!copy?.result) throw new Error("Clipboard access was denied. Try Save source instead.");
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showNotification, args: ["Source code copied to clipboard"] });
+      const message = result.rendered
+        ? "Loaded page HTML copied because the source request failed."
+        : "Source code copied to clipboard";
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showNotification, args: [message] });
     } else {
       await saveToFile(source, tab.title);
     }
     showPhWarning(tab.id, warning);
-    return { ok: true, warning };
+    return { ok: true, warning, rendered: result.rendered === true };
   } catch (err) { return { ok: false, error: err.message || "Cannot access this page." }; }
 }
 
-async function getRawSource() {
+async function getRawSource(allowRenderedFallback) {
   try {
     const res = await fetch(window.location.href, { credentials: "include" });
     if (!res.ok) throw new Error("Source request failed: " + res.status);
     return { text: await res.text() };
   } catch (err) {
+    if (allowRenderedFallback && document.documentElement) {
+      const doctype = document.doctype ? new XMLSerializer().serializeToString(document.doctype) + "\n" : "";
+      return { text: doctype + document.documentElement.outerHTML, rendered: true };
+    }
     console.error("Failed to fetch source:", err);
     return { error: err.message || "Could not fetch page source." };
   }
