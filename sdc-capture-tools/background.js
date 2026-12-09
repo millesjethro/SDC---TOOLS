@@ -359,18 +359,32 @@ const capturingPages = new Set();
 const fbProfileInfoKey = url => `fbProfileInfoCapture:${url}`;
 const capturingFbProfileInfo = new Set();
 
+function documentCaptureEnd(dimensions) {
+  return Math.floor(Math.min(dimensions.totalHeight, dimensions.scrollableBottom ?? Infinity));
+}
+
 async function captureDocumentSlice(tab, start, end, readViewport) {
   const results = [];
-  for (let offset = start; offset < end;) {
+  let offset = start;
+  while (offset < end) {
     if (await ma.getItem("local:abort")) return null;
     if ((await L.tabs.get(tab.id)).url !== tab.url) throw new Error("The capture tab navigated.");
-    await m("setScrollY", offset, tab.id);
-    await I(550);
-    const viewport = await readViewport();
-    if (await ma.getItem("local:abort")) return null;
-    const top = offset - viewport?.scrollY;
-    const height = Math.min(end - offset, viewport?.height - top);
-    if (!Number.isFinite(top) || top < 0 || !Number.isFinite(height) || height <= 0) {
+    // Leave room for Chrome to round the scroll position at fractional zoom levels.
+    const scrollTarget = Math.max(0, offset - 2);
+    let viewport, top, height;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await m("setCaptureScrollY", scrollTarget, tab.id);
+      await I(550);
+      viewport = await readViewport();
+      if (await ma.getItem("local:abort")) return null;
+      const measuredEnd = viewport && documentCaptureEnd(viewport);
+      if (Number.isFinite(measuredEnd)) end = Math.min(end, measuredEnd);
+      top = offset - viewport?.scrollY;
+      height = Math.min(end - offset, Math.floor(viewport?.height - top));
+      if (offset >= end || (top >= 0 && Number.isFinite(height) && height > 0)) break;
+    }
+    if (offset >= end) break;
+    if (!(top >= 0 && Number.isFinite(height) && height > 0)) {
       throw new Error("Could not scroll to the next part of the page.");
     }
     const dataUrl = await captureTargetTab(tab.id);
@@ -378,7 +392,7 @@ async function captureDocumentSlice(tab, start, end, readViewport) {
     offset += height;
   }
   if ((await L.tabs.get(tab.id)).url !== tab.url) throw new Error("The capture tab navigated.");
-  return results;
+  return {results, end: offset};
 }
 
 async function capturePageSegment(mode) {
@@ -399,18 +413,19 @@ async function capturePageSegment(mode) {
     const dimensions = await m("getPageDimensions", {}, tab.id);
     if (await ma.getItem("local:abort")) return {};
     if (!dimensions || !dimensions.width) throw new Error("Could not measure the page.");
-    const end = Math.min(dimensions.totalHeight, start + M);
+    const end = Math.min(documentCaptureEnd(dimensions), start + M);
     if (end <= start) throw new Error("The previous capture reached the end of this page.");
 
-    const results = await captureDocumentSlice(tab, start, end, () => m("getPageDimensions", {}, tab.id));
-    if (!results) return {};
+    const slice = await captureDocumentSlice(tab, start, end, () => m("getPageDimensions", {}, tab.id));
+    if (!slice) return {};
+    if (!slice.results.length) throw new Error("The previous capture reached the end of this page.");
     const token = crypto.randomUUID();
     await chrome.storage.session.set({[key]: {url: tab.url, offset: saved?.url === tab.url ? saved.offset : null, token}});
     return {
-      results,
+      results: slice.results,
       canvasWidth: dimensions.width,
-      canvasHeight: end - start,
-      pageCheckpoint: {tabId: tab.id, token, offset: end}
+      canvasHeight: slice.end - start,
+      pageCheckpoint: {tabId: tab.id, token, offset: slice.end}
     };
   } finally {
     try {
@@ -463,12 +478,12 @@ async function prepareFbProfileInfo(tabId, initialScroll, limit) {
     if (!loading) break;
     await I(2000);
   }
-  await m("setScrollY", initialScroll, tabId);
+  await m("setCaptureScrollY", initialScroll, tabId);
   await I(500);
   while (!await ma.getItem("local:abort") && await m("expandFbProfileInfoPost", limit, tabId)) {
     // Expand cards before the page is measured.
   }
-  await m("setScrollY", initialScroll, tabId);
+  await m("setCaptureScrollY", initialScroll, tabId);
   await I(500);
 }
 
@@ -496,7 +511,7 @@ async function captureFbProfileInfoSegment(mode) {
       throw new Error("Could not measure the Facebook profile information.");
     }
     const start = savedOffset ?? Math.max(0, Math.round(dimensions.scrollY + dimensions.top));
-    const totalHeight = Math.ceil(dimensions.totalHeight);
+    const totalHeight = documentCaptureEnd(dimensions);
     let end = Math.min(totalHeight, start + M);
     if (end <= start) throw new Error("The previous capture reached the end of this About page.");
 
@@ -504,11 +519,12 @@ async function captureFbProfileInfoSegment(mode) {
       const boundary = await m("getFbProfileInfoCutoff", {start, end}, tab.id);
       if (Number.isFinite(boundary) && boundary > start && boundary <= end) end = boundary;
     }
-    const results = await captureDocumentSlice(tab, start, end, async () => {
+    const slice = await captureDocumentSlice(tab, start, end, async () => {
       if (await m("revealVirtualizedTimestamps", {}, tab.id)) await I(500);
       return m("getFbProfileInfoDimensions", {}, tab.id);
     });
-    if (!results || await ma.getItem("local:abort")) return {};
+    if (!slice || await ma.getItem("local:abort")) return {};
+    if (!slice.results.length) throw new Error("The previous capture reached the end of this About page.");
 
     const {username, tab: section} = await m("getDataFromFbUrl", {}, tab.id);
     if ((await L.tabs.get(tab.id)).url !== tab.url) throw new Error("The capture tab navigated.");
@@ -516,11 +532,11 @@ async function captureFbProfileInfoSegment(mode) {
     const previous = (await chrome.storage.local.get(key))[key];
     await chrome.storage.local.set({[key]: {url: tab.url, offset: previous?.offset ?? null, token}});
     return {
-      results,
+      results: slice.results,
       canvasWidth: dimensions.width,
-      canvasHeight: end - start,
+      canvasHeight: slice.end - start,
       metadata: {prefix: "fb_info", username, tab: section},
-      pageCheckpoint: {tabId: tab.id, token, offset: end, profileInfo: true}
+      pageCheckpoint: {tabId: tab.id, token, offset: slice.end, profileInfo: true}
     };
   } finally {
     try {
