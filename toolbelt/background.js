@@ -249,7 +249,7 @@ async function collectPinCounts() {
   return { mode: "pinterest", items: pins, total, url: location.href, title: document.title };
 }
 
-async function collectFacebookReels() {
+async function collectFacebookMedia(mode) {
   async function autoScroll() {
     let lastHeight = -1;
     let stableRounds = 0;
@@ -271,70 +271,38 @@ async function collectFacebookReels() {
 
   await autoScroll();
 
+  const isReels = mode === "facebook-reels";
+  const linkSelector = isReels ? 'a[href*="/reel/"]' : 'a[href*="/photo"]';
+  const mount = "[id^='mount_0_0_'] > div > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div > div:nth-of-type(1) > div:nth-of-type(1) > div > div > div:nth-of-type(2)";
+  const gallerySelector = mount + (isReels
+    ? " > div > div > div > div > div > div > div > div > div > div > div:nth-of-type(3) > div:nth-of-type(1) > div"
+    : " > div > div > div > div > div:nth-of-type(1) > div > div > div > div > div:nth-of-type(3) > div > div");
+  const url = new URL(location.href);
+  const isGallery = isReels || /\/photos?(\/|$)/i.test(url.pathname)
+    || url.pathname.startsWith("/media/set/") || url.searchParams.get("sk") === "photos";
+  const tiles = isGallery
+    ? [...document.querySelectorAll(gallerySelector)].filter(tile => tile.getClientRects().length)
+    : [];
+  const hasTiles = tiles.length > 0;
+
   const seenHref = new Set();
-  const reels = [...document.querySelectorAll('a[href*="/reel/"]')]
-    .map((link) => {
-      const img = link.querySelector("img");
-      return {
-        text: (img?.getAttribute("alt") || link.href || "").trim(),
-        href: link.href,
-        src: img?.src || null,
-      };
-    })
-    .filter((r) => r.src)
-    .filter((r) => {
-      if (seenHref.has(r.href)) return false;
-      seenHref.add(r.href);
-      return true;
-    })
-    .map((r) => ({ text: r.text || r.href, count: 1 }));
+  const items = [];
+  const noun = isReels ? "Reel" : "Photo";
+  for (const element of hasTiles ? tiles : document.querySelectorAll(linkSelector)) {
+    const link = hasTiles ? element.querySelector(linkSelector) : element;
+    const img = (link ?? element).querySelector("img");
+    if (!hasTiles && !img?.src) continue;
 
-  const total = reels.length;
-  return { mode: "facebook-reels", items: reels, total, url: location.href, title: document.title };
-}
-
-async function collectFacebookPhotos() {
-  async function autoScroll() {
-    let lastHeight = -1;
-    let stableRounds = 0;
-    const maxRounds = 60;
-    for (let i = 0; i < maxRounds && stableRounds < 3; i++) {
-      window.scrollTo(0, document.body.scrollHeight);
-      await new Promise((r) => setTimeout(r, 650));
-      const h = document.body.scrollHeight;
-      if (h === lastHeight) {
-        stableRounds++;
-      } else {
-        stableRounds = 0;
-        lastHeight = h;
-      }
+    const href = link?.href;
+    if (href) {
+      if (seenHref.has(href)) continue;
+      seenHref.add(href);
     }
-    window.scrollTo(0, 0);
-    await new Promise((r) => setTimeout(r, 200));
+    const text = img?.getAttribute("alt")?.trim() || href || noun + " " + (items.length + 1);
+    items.push({ text, count: 1 });
   }
 
-  await autoScroll();
-
-  const seenHref = new Set();
-  const photos = [...document.querySelectorAll('a[href*="/photo"]')]
-    .map((link) => {
-      const img = link.querySelector("img");
-      return {
-        text: (img?.getAttribute("alt") || link.href || "").trim(),
-        href: link.href,
-        src: img?.src || null,
-      };
-    })
-    .filter((p) => p.src)
-    .filter((p) => {
-      if (seenHref.has(p.href)) return false;
-      seenHref.add(p.href);
-      return true;
-    })
-    .map((p) => ({ text: p.text || p.href, count: 1 }));
-
-  const total = photos.length;
-  return { mode: "facebook", items: photos, total, url: location.href, title: document.title };
+  return { mode, items, total: items.length, url: location.href, title: document.title };
 }
 
 // Facebook's own feed selectors are auto-generated, atomic CSS class names
@@ -379,10 +347,11 @@ async function collectFacebookPosts(maxPosts) {
 
 function detectItemScanMode(url) {
   try {
-    const host = new URL(url).hostname;
+    const { hostname: host, pathname, searchParams } = new URL(url);
     if (/(^|\.)pinterest\.[a-z.]+$/i.test(host)) return "pinterest";
     if (/(^|\.)facebook\.com$/i.test(host)) {
-      return /\/reels?(\/|$|\?)/i.test(url) ? "facebook-reels" : "facebook";
+      return /\/reels?(\/|$)/i.test(pathname) || searchParams.get("sk") === "reels"
+        ? "facebook-reels" : "facebook";
     }
   } catch (e) {
     /* ignore */
@@ -401,17 +370,13 @@ async function runItemScanOnActiveTab() {
     return { ok: false, error: "Open a Pinterest or Facebook tab, then scan." };
   }
 
-  const func =
-    mode === "facebook-reels"
-      ? collectFacebookReels
-      : mode === "facebook"
-      ? collectFacebookPhotos
-      : collectPinCounts;
+  const func = mode === "pinterest" ? collectPinCounts : collectFacebookMedia;
 
   try {
     const [injection] = await chrome.scripting.executeScript({
       target: { tabId: tab.id },
       func,
+      args: mode === "pinterest" ? [] : [mode],
     });
     const result = injection?.result;
     if (!result) {
