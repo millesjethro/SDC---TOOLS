@@ -17,33 +17,29 @@
       <h1>SDC - SCRAPER</h1>
     </header>
 
-    <div class="scan-row">
-      <div class="selector-field">
-        <input id="selectorInput" aria-label="Selected element" type="text" placeholder="Click the target, then click an item on the page" readonly>
-        <button id="pickBtn" class="icon-btn" type="button" title="Select an item on the page" aria-label="Select an item on the page" aria-pressed="false">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.6"/>
-            <circle cx="12" cy="12" r="1.6" fill="currentColor"/>
-            <line x1="12" y1="1.5" x2="12" y2="5" stroke="currentColor" stroke-width="1.6"/>
-            <line x1="12" y1="19" x2="12" y2="22.5" stroke="currentColor" stroke-width="1.6"/>
-            <line x1="1.5" y1="12" x2="5" y2="12" stroke="currentColor" stroke-width="1.6"/>
-            <line x1="19" y1="12" x2="22.5" y2="12" stroke="currentColor" stroke-width="1.6"/>
-          </svg>
-        </button>
+    <section class="capture" aria-label="Source and selection">
+      <p id="sourceTab" class="source-tab">Loading source tab…</p>
+      <div class="scan-row">
+        <button id="pickBtn" class="pill-btn green" type="button">Pick from page</button>
+        <button id="browseBtn" class="quiet-btn" type="button">Browse lists</button>
+        <button id="cancelBtn" class="quiet-btn" type="button" hidden>Cancel</button>
       </div>
+      <label class="scroll-setting"><input id="autoScrollToggle" type="checkbox"> Auto-scroll before picking</label>
+      <div id="selectionStatus" class="status-bar" role="status"></div>
+      <form id="candidateForm" class="candidate-form" hidden>
+        <label for="candidateSelect">Tables and lists on this page</label>
+        <select id="candidateSelect" class="select-field"></select>
+        <button class="quiet-btn" type="submit">Use selection</button>
+      </form>
+    </section>
+
+    <div id="matchNav" class="nav-buttons" hidden>
+      <button id="backBtn" class="nav-btn" type="button" aria-label="Previous match">Previous</button>
+      <span id="navLabel" class="nav-label" aria-live="polite"></span>
+      <button id="nextBtn" class="nav-btn" type="button" aria-label="Next match">Next</button>
     </div>
 
-    <div class="nav-row">
-      <div class="nav-buttons">
-        <button id="backBtn" class="nav-btn" type="button" disabled>BACK</button>
-        <button id="nextBtn" class="nav-btn" type="button" disabled>NEXT</button>
-        <span id="navLabel" class="nav-label"></span>
-      </div>
-      <button id="autoScrollToggle" class="autoscroll-toggle" type="button" aria-pressed="false">
-        Auto-Scroll
-      </button>
-    </div>
-
+    <section id="reviewTools" class="review-tools" aria-label="Review results" hidden>
     <div id="controlsRow" class="controls-row">
       <select id="platformSelect" class="select-field" aria-label="Filter to Name and Username">
         <option value="all" selected>All columns</option>
@@ -64,18 +60,20 @@
 
     <div class="search-row">
       <input id="searchInput" aria-label="Search results" type="text" class="search-field" placeholder="Search results…">
+      <span id="rowCount" class="nav-label" role="status"></span>
     </div>
+    </section>
 
     <div id="workbookRow" class="workbook-row">
       <button id="addSheetBtn" class="add-sheet-btn" type="button" title="Save the current results as a sheet, so you can scrape another list (e.g. Following) and export both together">
-        + Add to Workbook
+        Add to workbook
       </button>
       <div id="sheetChips" class="sheet-chips"></div>
     </div>
 
     <div id="resultsArea" class="results-area">
       <div id="emptyState" class="empty-state">
-        Click the target icon, then select a row or list item on the page.
+        Pick a row on the source page or browse its detected tables and lists.
       </div>
       <div id="tableWrap" class="table-wrap hidden">
         <table id="dataTable"></table>
@@ -85,9 +83,10 @@
     <div id="statusBar" class="status-bar" role="status"></div>
 
     <footer class="button-row">
-      <button id="clearBtn" class="pill-btn red">CLEAR</button>
-      <button id="copyBtn" class="pill-btn blue">COPY</button>
-      <button id="excelBtn" class="pill-btn green">EXCEL</button>
+      <button id="clearBtn" class="quiet-btn" type="button">Clear results</button>
+      <button id="undoBtn" class="quiet-btn" type="button" hidden>Undo clear</button>
+      <button id="copyBtn" class="pill-btn blue" type="button">Copy rows</button>
+      <button id="excelBtn" class="pill-btn green" type="button">Download Excel</button>
     </footer>
   </div>
   <script src="popup.js"></script>

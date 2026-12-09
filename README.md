@@ -6,7 +6,7 @@
 
 [Toolbelt credits](./toolbelt/README.md#credits)
 
-[SDC Scraper](./sdc-scraper/) is a Chrome extension that extracts tables and repeated lists from the current page and exports them to Excel or the clipboard. [Download SDC Scraper 1.0.1 ZIP](./SDC-Scraper-1.0.1.zip)
+[SDC Scraper](./sdc-scraper/) is a Chrome extension that extracts tables and repeated lists from the current page and exports them to Excel or the clipboard. [Download SDC Scraper 1.0.2 ZIP](./SDC-Scraper-1.0.2.zip)
 
 [SDC - RTS](./rts/) checks Social Media Report Builder reports for missing URLs, metadata, and other issues. [Download SDC - RTS 1.7.3 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/SDC-RTS-1.7.3.zip) · [Download editable RTS rule reference](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/rts/SDC-RTS-1.7.3-Rule-Reference.docx)
 

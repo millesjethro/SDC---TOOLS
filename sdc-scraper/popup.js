@@ -3,7 +3,17 @@ const WORKBOOK_KEY_PREFIX = "idsWorkbook_"; // keyed by tab id, not URL, so it s
 const AUTOSCROLL_PREF_KEY = "idsAutoScrollPref";
 
 const els = {
-  selectorInput: document.getElementById("selectorInput"),
+  sourceTab: document.getElementById("sourceTab"),
+  browseBtn: document.getElementById("browseBtn"),
+  cancelBtn: document.getElementById("cancelBtn"),
+  selectionStatus: document.getElementById("selectionStatus"),
+  candidateForm: document.getElementById("candidateForm"),
+  candidateSelect: document.getElementById("candidateSelect"),
+  matchNav: document.getElementById("matchNav"),
+  reviewTools: document.getElementById("reviewTools"),
+  rowCount: document.getElementById("rowCount"),
+  workbookRow: document.getElementById("workbookRow"),
+  undoBtn: document.getElementById("undoBtn"),
   pickBtn: document.getElementById("pickBtn"),
   emptyState: document.getElementById("emptyState"),
   tableWrap: document.getElementById("tableWrap"),
@@ -31,6 +41,7 @@ let candidateIndex = 0; // which candidate is currently selected
 let activeTab = null;
 let sortDirection = null; // null | "asc" | "desc"
 let pickerPort = null;
+let clearedResults = null;
 let searchQuery = ""; // filters the displayed/exported rows, doesn't touch the underlying data
 let savedSheets = []; // sheets queued for a multi-sheet workbook export: [{name, columns, rows}]
 
@@ -172,6 +183,7 @@ function setCandidates(list) {
 
 function updateNavButtons() {
   const total = candidatesList.length;
+  els.matchNav.hidden = total < 2;
   els.backBtn.disabled = total <= 1 || candidateIndex <= 0;
   els.nextBtn.disabled = total <= 1 || candidateIndex >= total - 1;
   els.navLabel.textContent = total ? `Match ${candidateIndex + 1} of ${total}` : "";
@@ -181,21 +193,51 @@ function setStatus(msg) {
   els.statusBar.textContent = msg || "";
 }
 
+function rowLabel(count) {
+  return `${count} ${count === 1 ? "row" : "rows"}`;
+}
+
+function updateActions(visible = getVisibleData()) {
+  const count = visible?.rows?.length || 0;
+  const total = currentData?.rows?.length || 0;
+  const sheets = savedSheets.length;
+  els.rowCount.textContent = count === total ? rowLabel(count) : `${count} of ${rowLabel(total)}`;
+  els.copyBtn.textContent = count ? `Copy ${rowLabel(count)}` : "Copy rows";
+  els.copyBtn.disabled = !count;
+  els.excelBtn.textContent = sheets
+    ? `Download workbook · ${sheets} ${sheets === 1 ? "sheet" : "sheets"}`
+    : count ? `Download ${rowLabel(count)} · XLSX` : "Download Excel";
+  els.excelBtn.disabled = !count && !sheets;
+  els.addSheetBtn.hidden = !total;
+  els.addSheetBtn.disabled = !count;
+  els.workbookRow.hidden = !total && !sheets;
+  els.clearBtn.hidden = !currentData;
+  els.undoBtn.hidden = !clearedResults;
+}
+
+function showSource(tab) {
+  const label = tab?.title || tab?.url || "Source tab unavailable";
+  els.sourceTab.textContent = label;
+  els.sourceTab.title = label;
+}
+
 function renderTable() {
   const data = currentData;
+  const visible = getVisibleData();
+  updateActions(visible);
+  els.reviewTools.hidden = !data?.rows?.length;
   els.dataTable.innerHTML = "";
 
   if (!data || !data.rows || !data.rows.length) {
     els.emptyState.classList.remove("hidden");
     els.tableWrap.classList.add("hidden");
-    els.selectorInput.value = "";
+    els.emptyState.textContent = data ? "No rows found. Try a different row or list." : "Pick a row on the source page or browse its detected tables and lists.";
     setStatus(data && data.error ? data.error : "");
     return;
   }
 
   els.emptyState.classList.add("hidden");
   els.tableWrap.classList.remove("hidden");
-  els.selectorInput.value = data.selectorLabel || "";
 
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
@@ -233,7 +275,6 @@ function renderTable() {
   thead.appendChild(headRow);
   els.dataTable.appendChild(thead);
 
-  const visible = getVisibleData();
   const tbody = document.createElement("tbody");
   visible.rows.forEach((row) => {
     const tr = document.createElement("tr");
@@ -249,10 +290,8 @@ function renderTable() {
 
   if (!visible.rows.length) {
     setStatus(`No matches for "${searchQuery.trim()}" (${data.rows.length} total rows)`);
-  } else if (visible.rows.length !== data.rows.length) {
-    setStatus(`${visible.rows.length} of ${data.rows.length} rows × ${data.columns.length} columns`);
   } else {
-    setStatus(`${data.rows.length} rows × ${data.columns.length} columns`);
+    setStatus("");
   }
 }
 
@@ -338,30 +377,35 @@ async function loadStoredResult() {
   }
 }
 
-function finishPicker(message) {
+function finishPicker(message, restoreFocus = false) {
   const port = pickerPort;
+  const focusTarget = els.browseBtn.dataset.active === "true" ? els.browseBtn : els.pickBtn;
   pickerPort = null;
   port?.disconnect();
-  els.pickBtn.classList.remove("active");
-  els.pickBtn.setAttribute("aria-pressed", "false");
-  if (message) setStatus(message);
+  els.candidateForm.hidden = true;
+  els.cancelBtn.hidden = true;
+  els.pickBtn.disabled = false;
+  els.browseBtn.disabled = false;
+  delete els.browseBtn.dataset.active;
+  els.selectionStatus.textContent = message || "";
+  if (restoreFocus) focusTarget.focus();
 }
 
-async function runPicker() {
-  if (pickerPort) {
-    finishPicker("Selection cancelled.");
-    return;
-  }
-
+async function runPicker(mode) {
+  if (pickerPort || els.pickBtn.disabled) return;
   els.pickBtn.disabled = true;
+  els.browseBtn.disabled = true;
+  els.selectionStatus.textContent = mode === "browse" ? "Finding tables and lists…" : "Starting the picker…";
+
   try {
     const tab = await getActiveTab();
+    showSource(tab);
     if (!tab) {
-      setStatus("The source tab was closed.");
+      finishPicker("The source tab was closed.");
       return;
     }
     if (!tab.url || !/^(https?|file):/.test(tab.url)) {
-      setStatus("Open an accessible webpage and click the extension icon there.");
+      finishPicker("Open an accessible webpage and click the extension icon there.");
       return;
     }
 
@@ -372,38 +416,55 @@ async function runPicker() {
 
     const port = chrome.tabs.connect(tab.id, { name: "sdc-picker", frameId: 0 });
     pickerPort = port;
-    els.pickBtn.classList.add("active");
-    els.pickBtn.setAttribute("aria-pressed", "true");
+    els.browseBtn.dataset.active = String(mode === "browse");
+    els.cancelBtn.hidden = false;
+    els.cancelBtn.focus();
     port.onDisconnect.addListener(() => {
       const error = chrome.runtime.lastError;
       if (pickerPort === port) {
-        finishPicker(error ? "Could not connect to the page. Try again." : "The source page changed. Pick again to scan the new page.");
+        finishPicker(error ? "Could not connect to the page. Try again." : "The source page changed. Start a new selection.", true);
       }
     });
     port.onMessage.addListener((result) => {
       if (pickerPort !== port) return;
       if (result.ready) {
-        setStatus("Click an item on the page. Press Esc to cancel.");
+        els.selectionStatus.textContent = "Select a row or list item on the source page. Press Esc to cancel.";
+        return;
+      }
+      if (result.groups) {
+        if (!result.groups.length) {
+          finishPicker("No tables or lists detected. Try Pick from page.", true);
+          return;
+        }
+        els.candidateSelect.replaceChildren(...result.groups.map(({ name, count }, index) =>
+          new Option(`${name} · ${rowLabel(count)}`, index)
+        ));
+        els.candidateForm.hidden = false;
+        els.selectionStatus.textContent = "";
+        els.candidateSelect.focus();
         return;
       }
       if (result.cancelled || result.error) {
-        finishPicker(result.cancelled ? "Selection cancelled." : "Could not start the picker. Try again.");
+        finishPicker(result.cancelled ? "Selection cancelled." : "Could not complete the selection. Try again.", true);
         return;
       }
 
-      finishPicker();
+      finishPicker("", true);
       activeTab = { ...tab, url: result.url };
+      clearedResults = null;
+      searchQuery = "";
+      els.searchInput.value = "";
       setCandidates(result.candidates);
       applyAndRender();
       persistState();
+      els.selectionStatus.textContent = currentData?.rows.length
+        ? `Captured ${rowLabel(currentData.rows.length)}.` : "No rows captured.";
     });
-    const autoScroll = els.autoScrollToggle.getAttribute("aria-pressed") === "true";
-    setStatus(autoScroll ? "Auto-scrolling…" : "Starting the picker…");
-    port.postMessage({ autoScroll });
+    const autoScroll = mode === "pick" && els.autoScrollToggle.checked;
+    if (autoScroll) els.selectionStatus.textContent = "Auto-scrolling the source page…";
+    port.postMessage({ mode, autoScroll });
   } catch {
-    finishPicker("Could not access this page. Click the extension icon on the source tab and try again.");
-  } finally {
-    els.pickBtn.disabled = false;
+    finishPicker("Could not access this page. Click the extension icon on the source tab and try again.", true);
   }
 }
 
@@ -761,10 +822,20 @@ function buildXlsx(data) {
   return buildXlsxWorkbook([{ name: "Sheet1", columns: data.columns, rows: data.rows }]);
 }
 
-els.pickBtn.addEventListener("click", runPicker);
+els.pickBtn.addEventListener("click", () => runPicker("pick"));
+els.browseBtn.addEventListener("click", () => runPicker("browse"));
+els.cancelBtn.addEventListener("click", () => finishPicker("Selection cancelled.", true));
+els.candidateForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  pickerPort?.postMessage({ mode: "choose", index: els.candidateSelect.selectedIndex });
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && pickerPort) finishPicker("Selection cancelled.", true);
+});
 
 els.clearBtn.addEventListener("click", async () => {
   finishPicker();
+  clearedResults = { rawData, currentData, candidatesList, candidateIndex, sortDirection, searchQuery };
   rawData = null;
   currentData = null;
   candidatesList = [];
@@ -775,7 +846,8 @@ els.clearBtn.addEventListener("click", async () => {
   searchQuery = "";
   els.searchInput.value = "";
   renderTable();
-  setStatus("");
+  setStatus("Results cleared.");
+  els.undoBtn.focus();
   if (activeTab && activeTab.url) {
     try {
       await chrome.storage.local.set({ [storageKeyFor(activeTab.url)]: null });
@@ -783,6 +855,19 @@ els.clearBtn.addEventListener("click", async () => {
       setStatus("Could not clear the saved results.");
     }
   }
+});
+
+els.undoBtn.addEventListener("click", () => {
+  if (!clearedResults) return;
+  ({ rawData, currentData, candidatesList, candidateIndex, sortDirection, searchQuery } = clearedResults);
+  clearedResults = null;
+  els.searchInput.value = searchQuery;
+  updateNavButtons();
+  updateSortButtonLabel();
+  renderTable();
+  persistState();
+  els.clearBtn.focus();
+  setStatus("Results restored.");
 });
 
 els.copyBtn.addEventListener("click", async () => {
@@ -875,7 +960,7 @@ function renderSheetChips() {
     chip.appendChild(remove);
     els.sheetChips.appendChild(chip);
   });
-  els.excelBtn.textContent = savedSheets.length ? `EXCEL (${savedSheets.length})` : "EXCEL";
+  updateActions();
 }
 
 function persistWorkbook() {
@@ -913,7 +998,7 @@ els.addSheetBtn.addEventListener("click", () => {
 });
 
 function setAutoScrollState(on) {
-  els.autoScrollToggle.setAttribute("aria-pressed", on ? "true" : "false");
+  els.autoScrollToggle.checked = on;
 }
 
 async function loadAutoScrollPref() {
@@ -921,21 +1006,23 @@ async function loadAutoScrollPref() {
   setAutoScrollState(!!stored[AUTOSCROLL_PREF_KEY]);
 }
 
-els.autoScrollToggle.addEventListener("click", () => {
-  const isOn = els.autoScrollToggle.getAttribute("aria-pressed") === "true";
-  setAutoScrollState(!isOn);
-  chrome.storage.local.set({ [AUTOSCROLL_PREF_KEY]: !isOn });
+els.autoScrollToggle.addEventListener("change", () => {
+  chrome.storage.local.set({ [AUTOSCROLL_PREF_KEY]: els.autoScrollToggle.checked });
 });
 
 async function initialize() {
   els.pickBtn.disabled = true;
+  els.browseBtn.disabled = true;
+  updateActions();
   try {
     activeTab = await getActiveTab();
+    showSource(activeTab);
     await Promise.all([loadStoredResult(), loadWorkbook(), loadAutoScrollPref()]);
   } catch {
     setStatus("Could not load saved scraper data.");
   } finally {
     els.pickBtn.disabled = false;
+    els.browseBtn.disabled = false;
   }
 }
 

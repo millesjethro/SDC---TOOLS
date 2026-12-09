@@ -333,15 +333,53 @@
     return { iterations, finalHeight: getHeight(), usedContainer: !target.isWindow };
   }
 
+  function findTableAndListGroups() {
+    const groups = [];
+    for (const container of document.querySelectorAll("table, ul, ol, [role=table], [role=grid], [role=list]")) {
+      if (!container.getClientRects().length || getComputedStyle(container).visibility !== "visible") continue;
+      const role = container.getAttribute("role");
+      const isTable = container.matches("table") || role === "table" || role === "grid";
+      const itemSelector = isTable ? "tr, [role=row]" : "li, [role=listitem]";
+      const ownerSelector = isTable ? "table, [role=table], [role=grid]" : "ul, ol, [role=list]";
+      const items = [...container.querySelectorAll(itemSelector)].filter((item) =>
+        item.closest(ownerSelector) === container && item.getClientRects().length &&
+        getComputedStyle(item).visibility === "visible" && cellText(item)
+      );
+      if (!items.length) continue;
+      const title = container.getAttribute("aria-label") || container.querySelector(":scope > caption")?.textContent;
+      const kind = isTable ? "Table" : "List";
+      const name = title?.trim() || `${kind} ${groups.length + 1}: ${cellText(items[0]).slice(0, 65)}`;
+      groups.push({ name, items });
+    }
+    return groups;
+  }
+
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== "sdc-picker") return;
     let connected = true;
+    let groups = [];
     port.onDisconnect.addListener(() => {
       connected = false;
       if (pickerPort === port) stopPicker();
     });
-    port.onMessage.addListener(async ({ autoScroll }) => {
+    port.onMessage.addListener(async ({ mode, autoScroll, index }) => {
       try {
+        if (mode === "browse") {
+          groups = findTableAndListGroups();
+          port.postMessage({ groups: groups.map(({ name, items }) => ({ name, count: items.length })) });
+          return;
+        }
+        if (mode === "choose") {
+          const group = groups[index];
+          const items = group?.items.filter((item) => item.isConnected) || [];
+          if (!items.length) {
+            port.postMessage({ error: true });
+            return;
+          }
+          const data = extractColumnsFromGroup(items);
+          port.postMessage({ candidates: [{ ...data, selectorLabel: group.name }], url: location.href });
+          return;
+        }
         if (autoScroll) await autoScrollToLoadAll(() => connected);
         if (!connected) return;
         startPicker(port);
