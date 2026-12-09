@@ -10,7 +10,7 @@
 
 [SDC - RTS](./rts/) checks Social Media Report Builder reports for missing URLs, metadata, and other issues. [Download SDC - RTS 1.7.3 ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/SDC-RTS-1.7.3.zip) · [Download editable RTS rule reference](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/main/rts/SDC-RTS-1.7.3-Rule-Reference.docx)
 
-[SDC Bulk Video Downloader](https://github.com/millesjethro/SDC-BULKVIDDL) is a Windows app for queuing and downloading social media videos, with a reusable Excel template for bulk imports. [Download Windows Preview 5 ZIP](https://github.com/millesjethro/SDC-BULKVIDDL/releases/download/windows-preview-5/SDC-BULKVIDDL-Windows-x64.zip)
+[SDC Bulk Video Downloader](https://github.com/millesjethro/SDC-BULKVIDDL) is a Windows app for queuing and downloading social media videos, with a reusable Excel template for bulk imports. [Download Windows Preview 6 ZIP](https://github.com/millesjethro/SDC-BULKVIDDL/releases/download/windows-preview-6/SDC-BULKVIDDL-Windows-x64.zip)
 
 ## Install an extension
 
