@@ -4,11 +4,11 @@
   "description": "SDC Screenshooter and Others (Socmeds) in one extension.",
   "version": "0.3.1",
   "icons": {
-    "16": "/icon-16.png",
-    "32": "/icon-48.png",
-    "48": "/icon-48.png",
-    "96": "/icon-128.png",
-    "128": "/icon-128.png"
+    "16": "icon/16.png",
+    "32": "icon/32.png",
+    "48": "icon/48.png",
+    "96": "icon/96.png",
+    "128": "icon/128.png"
   },
   "permissions": [
     "activeTab",
@@ -122,6 +122,10 @@
     "service_worker": "background.js"
   },
   "action": {
+    "default_icon": {
+      "16": "icon/16.png",
+      "32": "icon/32.png"
+    },
     "default_title": "SDC Capture Tools",
     "default_popup": "popup.html"
   },
