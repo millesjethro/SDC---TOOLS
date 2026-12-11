@@ -60,6 +60,7 @@
         "*://*.tiktok.com/*"
       ],
       "js": [
+        "tiktok-post-date.js",
         "content-scripts/tiktok.js"
       ]
     },

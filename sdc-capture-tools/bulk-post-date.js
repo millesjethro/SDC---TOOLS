@@ -10,6 +10,12 @@ function bulkInstagramPostUrl(value) {
   return `https://www.instagram.com/${section}/${post[2]}/`;
 }
 
+function bulkTikTokPostId(value) {
+  const url = URL.parse(value);
+  if (!url || url.protocol !== "https:" || !/^(?:(?:www|m)\.)?tiktok\.com$/i.test(url.hostname)) return null;
+  return /^\/@[^/]+\/(?:video|photo)\/(\d+)\/?$/.exec(url.pathname)?.[1] ?? null;
+}
+
 function bulkPostDateOnly(value) {
   const date = typeof value === "string" && /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(value.trim())?.[1];
   if (!date) return null;

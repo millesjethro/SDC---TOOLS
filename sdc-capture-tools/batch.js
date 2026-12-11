@@ -160,11 +160,16 @@
   function drainDateQueue() {
     if (starting || batchWasRunning) return;
     while (activeDateLookups < 3 && dateQueue.length) {
-      const {url, postUrl, tabId, resolve} = dateQueue.shift();
+      const {url, postUrl, tiktokId, tabId, resolve} = dateQueue.shift();
       activeDateLookups++;
       const tabDate = tabId == null ? Promise.resolve(null)
-        : callBackground("getBulkInstagramPostDate", {url, tabId}).catch(() => null);
-      tabDate.then(date => bulkPostDateOnly(date) || (starting || batchWasRunning ? null : fetchBulkInstagramDate(postUrl)))
+        : callBackground("getBulkPostDate", {url, tabId}).catch(() => null);
+      tabDate.then(date => {
+        const knownDate = bulkPostDateOnly(date);
+        if (knownDate) return knownDate;
+        if (tiktokId) return tiktokPostDateFromId(tiktokId);
+        return starting || batchWasRunning ? null : fetchBulkInstagramDate(postUrl);
+      })
         .then(resolve, () => resolve(null)).finally(() => {
           activeDateLookups--;
           drainDateQueue();
@@ -176,9 +181,10 @@
     if (!["post", "postComments"].includes(rowCaptureMode(row))) return null;
     const url = row.querySelector(".url-input").value;
     const postUrl = bulkInstagramPostUrl(url);
-    if (!postUrl) return null;
+    const tiktokId = bulkTikTokPostId(url);
+    if (!postUrl && !tiktokId) return null;
     const tabId = row.dataset.tabId ? Number(row.dataset.tabId) : null;
-    return {url, postUrl, tabId, key: tabId == null ? postUrl : `${tabId}:${url}`};
+    return {url, postUrl, tiktokId, tabId, key: tabId == null ? postUrl || `tiktok:${tiktokId}` : `${tabId}:${url}`};
   }
 
   function refreshFilenamePreviews() {
@@ -194,7 +200,7 @@
       }
       if (!request || name.value.trim() || row.dataset.dateLookup === request.key) continue;
       row.dataset.dateLookup = request.key;
-      setFilenameCheck(row, "loading", "Checking Instagram post date");
+      setFilenameCheck(row, "loading", "Checking post date");
       if (!dateLookups.has(request.key)) {
         dateLookups.set(request.key, new Promise(resolve => dateQueue.push({...request, resolve})));
       }
