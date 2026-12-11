@@ -23,7 +23,7 @@
 
 | Version | Release page | Download |
 | --- | --- | --- |
-| 0.3.1 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.3.1) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-build-0.3.1-logo/SDC-Capture-Tools-0.3.1-New-Logo.zip) |
+| 0.3.1 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.3.1) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-build-0.3.1-instagram-bulk-date/SDC-Capture-Tools-0.3.1-Instagram-Bulk-Date.zip) |
 | 0.3.0 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.3.0) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-build-0.3.0-linkedin-expand/SDC-Capture-Tools-0.3.0-LinkedIn-Expand.zip) |
 | 0.2.9 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.9) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-build-0.2.9-linkedin-15k/SDC-Capture-Tools-0.2.9-LinkedIn-15k.zip) |
 | 0.2.8 | [Release notes](https://github.com/millesjethro/SDC---TOOLS/releases/tag/capture-tools-v0.2.8) | [ZIP](https://raw.githubusercontent.com/millesjethro/SDC---TOOLS/capture-tools-build-0.2.8-youtube-cleanup/SDC-Capture-Tools-0.2.8-YouTube-Cleanup.zip) |
