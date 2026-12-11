@@ -3,10 +3,9 @@
 // pinterest-capture.js. Every field is explained in registry.js.
 
 const PINTEREST_PROFILE_LAYOUT =
-  "body > div#__PWS_ROOT__:nth-of-type(1) > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div";
+  "#__PWS_ROOT__ > div:nth-of-type(1) > div > div:nth-of-type(3) > div > div";
 
-// The business profile's main box. The capture starts at it and ends at the
-// third section inside it when the page has one, otherwise at the first.
+// Use the profile container when Pinterest renders a different board layout.
 const PINTEREST_MAIN = PINTEREST_PROFILE_LAYOUT + " > div:nth-of-type(3) > div:nth-of-type(2) > div";
 const PINTEREST_END_1 = PINTEREST_MAIN + " > div:nth-of-type(3) > div > div > div > div > div:nth-of-type(1) > div > div";
 const PINTEREST_END_2 = PINTEREST_MAIN + " > div:nth-of-type(3) > div > div > div > div > div:nth-of-type(3)";
@@ -21,7 +20,7 @@ registerPlatform({
       label: "Profile",
       startSelector: PINTEREST_MAIN,
       // A list of fallbacks: the first selector that finds something wins.
-      endSelector: [PINTEREST_END_2, PINTEREST_END_1],
+      endSelector: [PINTEREST_END_2, PINTEREST_END_1, PINTEREST_MAIN],
       clickBeforeCapture: [],
       skipButtonClick: null,
       // Hide the right-hand controls in either header layout.
