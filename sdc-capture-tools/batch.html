@@ -10,12 +10,24 @@
     <div class="card">
       <div class="titlebar">
         <span class="titlebar-text">Bulk Mode</span>
-        <span class="titlebar-sub">SDC Screenshooter · capture open tabs from left to right</span>
+        <span class="titlebar-sub">SDC Screenshooter · captures run in row order</span>
       </div>
 
       <div class="panel rows-panel">
+        <div class="source-controls">
+          <label for="captureSource" class="section-label">Source</label>
+          <select id="captureSource" class="mode-select">
+            <option value="tabs">Open tabs</option>
+            <option value="urls">Paste URLs</option>
+          </select>
+        </div>
+        <div class="pasted-urls" id="pastedUrlsField" hidden>
+          <label for="pastedUrls" class="section-label">Post URLs</label>
+          <textarea id="pastedUrls" rows="3" placeholder="One URL per line" spellcheck="false"></textarea>
+        </div>
         <div class="rows-header">
-          <span class="col-label col-label--url">Tab URL</span>
+          <span class="col-label col-label--url">URL</span>
+          <span class="filename-check" aria-hidden="true"></span>
           <span class="col-label col-label--name">File name</span>
           <span class="col-label col-label--mode" id="rowModeLabel" hidden>Capture mode</span>
           <span class="col-label col-label--shots" id="rowShotsLabel" hidden>Max Shots</span>
@@ -60,7 +72,7 @@
           </label>
         </div>
 
-        <p>Keep the capture window visible while you work in a separate Chrome window. Bulk Mode uses the window you opened Bulk Mode from.</p>
+        <p>Keep the capture window visible while you work in a separate Chrome window.</p>
         <div class="progress-line" id="progressLine" hidden></div>
         <button class="details-toggle" id="detailsToggle" hidden>Show details ▾</button>
         <div class="log-wrap" id="logWrap" hidden>
@@ -76,6 +88,7 @@
 
     <div id="toast" class="toast" hidden></div>
 
+    <script src="bulk-post-date.js"></script>
     <script src="batch.js"></script>
   </body>
 </html>

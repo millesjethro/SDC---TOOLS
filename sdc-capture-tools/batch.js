@@ -30,14 +30,17 @@
   function saveDraft() {
     try {
       const rows = Array.from(document.querySelectorAll("#rows .row")).map((row) => ({
-        tabId: Number(row.dataset.tabId),
+        tabId: row.dataset.tabId ? Number(row.dataset.tabId) : null,
+        key: row.dataset.key,
         url: row.querySelector(".url-input").value,
         actionType: row.querySelector(".row-mode").value,
         maxShots: row.querySelector(".row-shots").value,
-        fileName: row.querySelector(".name-input").value,
+        fileName: row.dataset.autoDate ? "" : row.querySelector(".name-input").value,
       }));
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
         rows,
+        source: captureSource.value,
+        pastedUrls: pastedUrls.value,
         actionType: document.getElementById("actionType").value,
         maxShots: sharedMaxShots.value,
         saveMetadata: document.getElementById("saveMetadataChk").checked,
@@ -88,6 +91,9 @@
 
   // ---------- URL list rows ----------
   const rowsEl = document.getElementById("rows");
+  const captureSource = document.getElementById("captureSource");
+  const pastedUrls = document.getElementById("pastedUrls");
+  const pastedUrlsField = document.getElementById("pastedUrlsField");
   const actionTypeEl = document.getElementById("actionType");
   const saveMetadataChk = document.getElementById("saveMetadataChk");
   const shortPlatformPrefixesChk = document.getElementById("shortPlatformPrefixesChk");
@@ -103,26 +109,112 @@
   const sharedMaxShots = document.getElementById("sharedMaxShots");
   const rowShotsLabel = document.getElementById("rowShotsLabel");
 
-  function createTabRow(tab, saved) {
+  function createCaptureRow(entry, saved) {
     const row = document.createElement("div");
     row.className = "row";
-    row.dataset.tabId = tab.id;
+    row.dataset.key = entry.key;
+    if (entry.tabId != null) row.dataset.tabId = entry.tabId;
     row.innerHTML = `
-      <input type="url" class="url-input" aria-label="Tab URL" readonly />
+      <input type="url" class="url-input" aria-label="URL" readonly />
+      <span class="filename-check" role="status"></span>
       <input type="text" class="name-input" aria-label="File name" placeholder="(optional)" />
-      <input type="number" class="max-shots row-shots" aria-label="Max Shots for this tab" min="1" step="1" hidden />
+      <input type="number" class="max-shots row-shots" aria-label="Max Shots for this row" min="1" step="1" hidden />
     `;
-    row.querySelector(".name-input").value = saved?.fileName || "";
+    const name = row.querySelector(".name-input");
+    name.value = saved?.fileName || "";
+    name.addEventListener("input", () => {
+      delete row.dataset.autoDate;
+      delete row.dataset.dateLookup;
+      setFilenameCheck(row, "", "");
+      if (!name.value.trim()) refreshFilenamePreviews();
+    });
     const mode = document.createElement("select");
     mode.className = "mode-select row-mode";
-    mode.setAttribute("aria-label", "Capture mode for this tab");
+    mode.setAttribute("aria-label", "Capture mode for this row");
     mode.append(...Array.from(actionTypeEl.options, option => option.cloneNode(true)));
     mode.value = saved?.actionType || actionTypeEl.value;
     const shots = row.querySelector(".row-shots");
     shots.value = saved?.maxShots || sharedMaxShots.value;
     row.insertBefore(mode, shots);
-    mode.addEventListener("change", () => syncModeControls(false));
+    mode.addEventListener("change", updateCaptureModes);
     return row;
+  }
+
+  function rowCaptureMode(row) {
+    return allSameChk.checked ? actionTypeEl.value : row.querySelector(".row-mode").value;
+  }
+
+  function setFilenameCheck(row, state, label) {
+    const status = row.querySelector(".filename-check");
+    status.dataset.state = state;
+    status.textContent = state === "ready" ? "✓" : state === "unavailable" ? "–" : "";
+    status.title = label;
+    status.setAttribute("aria-label", label);
+  }
+
+  const dateLookups = new Map();
+  const dateQueue = [];
+  let activeDateLookups = 0;
+  let starting = false;
+
+  function drainDateQueue() {
+    if (starting || batchWasRunning) return;
+    while (activeDateLookups < 3 && dateQueue.length) {
+      const {url, postUrl, tabId, resolve} = dateQueue.shift();
+      activeDateLookups++;
+      const tabDate = tabId == null ? Promise.resolve(null)
+        : callBackground("getBulkInstagramPostDate", {url, tabId}).catch(() => null);
+      tabDate.then(date => bulkPostDateOnly(date) || (starting || batchWasRunning ? null : fetchBulkInstagramDate(postUrl)))
+        .then(resolve, () => resolve(null)).finally(() => {
+          activeDateLookups--;
+          drainDateQueue();
+        });
+    }
+  }
+
+  function rowDateRequest(row) {
+    if (!["post", "postComments"].includes(rowCaptureMode(row))) return null;
+    const url = row.querySelector(".url-input").value;
+    const postUrl = bulkInstagramPostUrl(url);
+    if (!postUrl) return null;
+    const tabId = row.dataset.tabId ? Number(row.dataset.tabId) : null;
+    return {url, postUrl, tabId, key: tabId == null ? postUrl : `${tabId}:${url}`};
+  }
+
+  function refreshFilenamePreviews() {
+    if (starting || batchWasRunning) return;
+    for (const row of rowsEl.children) {
+      const name = row.querySelector(".name-input");
+      const request = rowDateRequest(row);
+      if (row.dataset.dateLookup && row.dataset.dateLookup !== request?.key) {
+        if (row.dataset.autoDate) name.value = "";
+        delete row.dataset.autoDate;
+        delete row.dataset.dateLookup;
+        setFilenameCheck(row, "", "");
+      }
+      if (!request || name.value.trim() || row.dataset.dateLookup === request.key) continue;
+      row.dataset.dateLookup = request.key;
+      setFilenameCheck(row, "loading", "Checking Instagram post date");
+      if (!dateLookups.has(request.key)) {
+        dateLookups.set(request.key, new Promise(resolve => dateQueue.push({...request, resolve})));
+      }
+      dateLookups.get(request.key).then(date => {
+        if (row.dataset.dateLookup !== request.key || name.value.trim()) return;
+        if (starting || batchWasRunning) {
+          delete row.dataset.dateLookup;
+          setFilenameCheck(row, "", "");
+          return;
+        }
+        if (date) {
+          name.value = date;
+          row.dataset.autoDate = date;
+          setFilenameCheck(row, "ready", `Post date found: ${date}`);
+        } else {
+          setFilenameCheck(row, "unavailable", "Post date will be checked during capture");
+        }
+      });
+    }
+    drainDateQueue();
   }
 
   function syncModeControls(locked) {
@@ -144,8 +236,12 @@
     });
   }
 
-  actionTypeEl.addEventListener("change", () => syncModeControls(false));
-  allSameChk.addEventListener("change", () => syncModeControls(false));
+  function updateCaptureModes() {
+    syncModeControls(false);
+    refreshFilenamePreviews();
+  }
+  actionTypeEl.addEventListener("change", updateCaptureModes);
+  allSameChk.addEventListener("change", updateCaptureModes);
 
   function badgeFor(status) {
     if (status === "done") return '<span class="badge done">done</span>';
@@ -175,6 +271,8 @@
 
   function setRowsLocked(locked) {
     syncModeControls(locked);
+    captureSource.disabled = locked;
+    pastedUrls.disabled = locked;
     saveMetadataChk.disabled = locked;
     shortPlatformPrefixesChk.disabled = locked;
     rowsEl.querySelectorAll(".name-input").forEach((input) => {
@@ -184,8 +282,8 @@
 
   function syncRowsWithLog(log) {
     const byTab = new Map((log || []).map(entry => [entry.tabId, entry]));
-    activeRows.forEach(row => {
-      const entry = byTab.get(Number(row.dataset.tabId));
+    activeRows.forEach((row, index) => {
+      const entry = row.dataset.tabId ? byTab.get(Number(row.dataset.tabId)) : log?.[index];
       row.classList.toggle("row--done", entry?.status === "done");
       row.classList.toggle("row--error", entry?.status === "error");
     });
@@ -203,6 +301,7 @@
       cancelBtn.hidden = true;
       setRowsLocked(false);
       batchWasRunning = false;
+      refreshFilenamePreviews();
       return;
     }
     const { total, completed, log, running, current } = status;
@@ -229,6 +328,7 @@
       else showToast(`Bulk capture finished — ${completed}/${total} done`, "success");
     }
     batchWasRunning = !!running;
+    if (!running) refreshFilenamePreviews();
   }
 
   detailsToggle.addEventListener("click", () => {
@@ -236,56 +336,113 @@
     detailsToggle.textContent = logWrap.hidden ? "Show details ▾" : "Hide details ▴";
   });
 
-  async function refreshOpenTabs() {
-    const { tabs } = await callBackground("getOpenTabs", { anchorTabId: anchorTabId() });
-    const existing = new Map(Array.from(rowsEl.children, row => [Number(row.dataset.tabId), row]));
-    const rows = tabs.map((tab) => {
-      const saved = draft?.rows?.find(item => item.tabId === tab.id && item.url === tab.url)
-        || draft?.rows?.find(item => item.tabId == null && item.url === tab.url);
-      const row = existing.get(tab.id) || createTabRow(tab, saved);
-      row.querySelector(".url-input").value = tab.url;
-      return row;
+  function pastedEntries(validate) {
+    const counts = new Map();
+    return pastedUrls.value.split(/\r?\n/).flatMap((line, index) => {
+      if (!line.trim()) return [];
+      const url = URL.parse(line.trim());
+      if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+        if (validate) throw new Error(`Enter a valid web URL on line ${index + 1}.`);
+        return [];
+      }
+      const count = (counts.get(url.href) || 0) + 1;
+      counts.set(url.href, count);
+      return [{url: url.href, key: `url:${count}:${url.href}`}];
     });
-    rowsEl.replaceChildren(...rows);
-    syncModeControls(batchWasRunning);
-    return tabs;
   }
 
-  startBtn.addEventListener("click", async () => {
-    startBtn.disabled = true;
+  let rowsRequest = 0;
+  const rowsBySource = {tabs: new Map(), urls: new Map()};
+  async function refreshCaptureRows(validateUrls = false) {
+    const request = ++rowsRequest;
+    const source = captureSource.value;
+    const useTabs = source === "tabs";
+    pastedUrlsField.hidden = useTabs;
+    let entries;
+    if (useTabs) {
+      const {tabs} = await callBackground("getOpenTabs", {anchorTabId: anchorTabId()});
+      entries = tabs.map(tab => ({tabId: tab.id, url: tab.url, key: `tab:${tab.id}`}));
+    } else {
+      entries = pastedEntries(validateUrls);
+    }
+    if (request !== rowsRequest) return [];
+
+    const existing = rowsBySource[source];
+    const rows = entries.map(entry => {
+      const saved = draft?.rows?.find(item => item.url === entry.url && (
+        item.key === entry.key || (entry.tabId != null && item.tabId === entry.tabId)
+      ));
+      const row = existing.get(entry.key) || createCaptureRow(entry, saved);
+      row.querySelector(".url-input").value = entry.url;
+      return row;
+    });
+    rowsBySource[source] = new Map(rows.map(row => [row.dataset.key, row]));
+    rowsEl.replaceChildren(...rows);
+    syncModeControls(starting || batchWasRunning);
+    return entries;
+  }
+
+  async function updateSource() {
+    if (starting || batchWasRunning) return;
     try {
-      const tabs = await refreshOpenTabs();
-      if (!tabs.length) {
-        progressLine.hidden = false;
-        progressLine.textContent = "No web tabs to capture in this window.";
-        startBtn.disabled = false;
-        return;
-      }
+      await refreshCaptureRows();
+      refreshFilenamePreviews();
+    } catch (error) {
+      showToast(error.message, "error");
+    }
+  }
+  captureSource.addEventListener("change", updateSource);
+  let pastedUrlsTimer;
+  pastedUrls.addEventListener("input", () => {
+    clearTimeout(pastedUrlsTimer);
+    pastedUrlsTimer = setTimeout(updateSource, 250);
+  });
+
+  startBtn.addEventListener("click", async () => {
+    starting = true;
+    startBtn.disabled = true;
+    setRowsLocked(true);
+    try {
+      const useTabs = captureSource.value === "tabs";
+      const entries = await refreshCaptureRows(true);
+      if (!entries.length) throw new Error(useTabs ? "No web tabs to capture in this window." : "Paste at least one URL to capture.");
+      setRowsLocked(true);
       activeRows = Array.from(rowsEl.children);
-      const items = tabs.map((tab, index) => {
+      const items = entries.map((entry, index) => {
         const row = activeRows[index];
-        const actionType = allSameChk.checked ? actionTypeEl.value : row.querySelector(".row-mode").value;
+        const actionType = rowCaptureMode(row);
         const shotsInput = allSameChk.checked ? sharedMaxShots : row.querySelector(".row-shots");
         const maxShots = actionType === "timeline" ? shotsInput.valueAsNumber : undefined;
         if (actionType === "timeline" && (!Number.isSafeInteger(maxShots) || maxShots < 1)) {
           shotsInput.focus();
           throw new Error("Enter a whole number of at least 1 for Max Shots.");
         }
-        return {tabId: tab.id, url: tab.url, fileName: row.querySelector(".name-input").value.trim(), actionType, maxShots};
+        const autoDate = row.dataset.dateLookup === rowDateRequest(row)?.key ? row.dataset.autoDate : undefined;
+        const fileName = row.querySelector(".name-input").value.trim();
+        return {
+          tabId: entry.tabId, url: entry.url, fileName: row.dataset.autoDate ? "" : fileName,
+          previewDate: autoDate, actionType, maxShots
+        };
       });
+      saveDraft();
       const result = await callBackground("startBatchCapture", {
         items,
         actionType: actionTypeEl.value,
         anchorTabId: anchorTabId(),
         saveMetadata: saveMetadataChk.checked,
         shortPlatformPrefixes: shortPlatformPrefixesChk.checked,
-        useTabs: true,
+        useTabs,
       });
       if (!result?.started) throw new Error(result?.error || "No tabs to capture");
     } catch (err) {
       progressLine.hidden = false;
       progressLine.textContent = "Failed to start: " + err.message;
       startBtn.disabled = false;
+      setRowsLocked(false);
+      starting = false;
+      refreshFilenamePreviews();
+    } finally {
+      starting = false;
     }
   });
 
@@ -304,6 +461,8 @@
     sharedMaxShots.value = draft.maxShots || "10";
     saveMetadataChk.checked = !!draft.saveMetadata;
     shortPlatformPrefixesChk.checked = !!draft.shortPlatformPrefixes;
+    if (draft.source === "urls") captureSource.value = "urls";
+    pastedUrls.value = draft.pastedUrls || "";
   }
   syncModeControls(false);
 
@@ -318,20 +477,20 @@
   });
 
   startBtn.disabled = true;
-  refreshOpenTabs().then(() => {
+  refreshCaptureRows().then(() => {
     activeRows = Array.from(rowsEl.children);
     return callBackground("getBatchStatus", {});
   }).then((status) => {
     if (receivedProgress) return;
     const activeStatus = status?.running ? status : null;
     render(activeStatus);
-    if (!activeStatus && !activeRows.length) {
+    if (!activeStatus && !activeRows.length && captureSource.value === "tabs") {
       progressLine.hidden = false;
       progressLine.textContent = "No web tabs to capture in this window.";
     }
   }).catch((err) => {
     render(null);
     progressLine.hidden = false;
-    progressLine.textContent = "Couldn't load your open tabs: " + err.message;
+    progressLine.textContent = "Couldn't load the capture rows: " + err.message;
   });
 })();
